@@ -1,0 +1,19 @@
+{
+    "codingcopilot.enableWorkspaceRules": true,
+    "augment.advanced": {
+        "mcpServers": [
+            {
+                "name": "cloudbase",
+                "command": "npx",
+                "args": [
+                    "-y",
+                    "@cloudbase/npm-launcher@1.3.0",
+                    "@cloudbase/cloudbase-mcp@latest"
+                ],
+                "env": {
+                    "INTEGRATION_IDE": "Augment"
+                }
+            }
+        ]
+    }
+}

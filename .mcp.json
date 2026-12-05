@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "cloudbase-remote": {
+      "type": "http",
+      "url": "https://tcb-api.cloud.tencent.com/mcp/v1"
+    },
+    "cloudbase-local": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@cloudbase/npm-launcher@1.3.0",
+        "@cloudbase/cloudbase-mcp@latest"
+      ],
+      "env": {
+        "INTEGRATION_IDE": "Claude"
+      }
+    }
+  }
+}
