@@ -1,13 +1,15 @@
-# CloudBase React 模板
+# 高考早读复习网站
 
-基于 React、Vite 和腾讯云开发（CloudBase）的现代化 Web 应用模板，为开发者提供了快速构建全栈应用的能力。
+妈妈和妹妹共用家庭账号，项目发起人用独立账号做手机测试。步骤 1 接入 CloudBase 用户名密码登录，登录后可查看当前账号及档案类型。[需求规格](specs/gaokao-review/requirements.md) · [实施计划](specs/gaokao-review/tasks.md)
+
+手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。用测试账号登录后可以刷新页面，再退出，核对是否回到登录页。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=step1-001)
 
 
 [![Powered by CloudBase](https://7463-tcb-advanced-a656fc-1257967285.tcb.qcloud.la/mcp/powered-by-cloudbase-badge.svg)](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit)  
 
 > 本项目基于 [**CloudBase AI ToolKit**](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit) 开发，通过AI提示词和 MCP 协议+云开发，让开发更智能、更高效，支持AI生成全栈代码、一键部署至腾讯云开发（免服务器）、智能日志修复。
 
-## 项目特点
+## 原始模板介绍
 
 - 🚀 基于 Vite 构建，提供极速的开发体验
 - ⚛️ 使用 React 19 和 React Router 6 构建现代化 UI
@@ -21,7 +23,7 @@
 
 - **框架**：React 19
 - **构建工具**：Vite
-- **路由**：React Router 6（使用 HashRouter）
+- **入口**：`src/App.tsx` 根据 CloudBase 会话显示登录页或档案页
 - **样式**：Tailwind CSS + DaisyUI
 - **动画**：Framer Motion
 
@@ -50,9 +52,9 @@ npm install
 
 ### 配置云开发环境
 
-1. 打开 `src/utils/cloudbase.js` 文件
-2. 将 `ENV_ID` 变量的值修改为您的云开发环境 ID
-3. 将 `vite.config.js` 中的`https://envId-appid.tcloudbaseapp.com/` 替换为你的云开发环境静态托管默认域名，可以使用 MCP 来查询云开发环境静态托管默认域名
+1. 将 `.env.example` 复制为 `.env.local`，填写目标环境的 `VITE_ENV_ID` 和 Web 端公开密钥 `VITE_PUBLISHABLE_KEY`。
+2. 将两个普通应用账号的 CloudBase UID 分别填入 `VITE_FAMILY_USER_ID` 和 `VITE_TEST_USER_ID`。网页根据登录会话的 UID 显示对应的家庭档案或测试档案入口。
+3. 在该环境中启用用户名密码登录，并核对访问网站所用的安全域名。修改上述变量后，重新启动 Vite 或重新构建。账号密码仅在登录页面输入。
 
 ### 本地开发
 
@@ -98,12 +100,12 @@ npm run build
 首页位于 `src/pages/HomePage.jsx`，是应用的默认入口页面。您可以根据项目需求自定义首页内容。
 
 
-## 路由系统说明
+## 模板路由示例
 
-本项目使用 React Router 6 作为路由系统，并采用 HashRouter 实现路由管理，这样可以更好地兼容静态网站托管服务，避免刷新页面时出现 404 错误。
+以下是原始 React 模板扩展路由的示例。当前登录与档案入口共用同一页面。
 
 
-### 当前路由结构
+### 路由结构示例
 
 ```jsx
 <Router>
@@ -214,11 +216,11 @@ const ComponentWithNavigation = () => {
 
 ### 初始化云开发
 
-本模板在 `src/utils/cloudbase.js` 中集中管理云开发的初始化和匿名登录功能。这个工具文件提供了云开发示例的获取/登录，调用云函数，云存储，云数据库等能力。
+当前网站在 `src/utils/cloudbase.ts` 初始化 SDK，使用 `auth.getSession()` 恢复登录会话，并根据非匿名用户的 UID 确定档案入口。
 
 ### 使用云数据库、云函数、云存储
 
-通过 `src/utils/cloudbase.js` 访问云开发服务：
+下段是原始模板的其他服务示例。复习档案的数据表和行级权限将在实施计划的第 2 步接入 PostgreSQL。
 
 ```jsx
 import { app, checkLogin } from '../utils/cloudbase';
@@ -238,8 +240,8 @@ const models = app.models;
 
 ### 重要说明
 
-1. 在使用前请先在 `src/utils/cloudbase.js` 文件中将 `ENV_ID` 变量的值修改为您的云开发环境 ID。
-2. 本模板默认使用Publishable Key 进行资源访问，这适合快速开发和测试，但在生产环境中可能需要更严格的身份验证。
+1. 环境、Web 公开密钥和获准的用户 UID 通过上文的 `.env.local` 设置。
+2. 用户名密码由 CloudBase 身份认证验证，档案访问权限将在数据库中按用户 UID 执行。
 3. 所有云开发功能都通过初始化的应用实例直接调用，无需二次封装。
 4. `checkLogin` 方法会检查当前登录状态，如果已登录则返回当前登录状态。
 5. 在使用数据库、云函数、云存储等功能前，请确保在云开发控制台中已创建相应的资源。

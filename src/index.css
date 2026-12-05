@@ -1,3 +1,150 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  color: #213a32;
+  background: #f7f6ef;
+  font-family: "Source Sans 3", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: light;
+}
+
+.app-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.brand-bar {
+  border-bottom: 1px solid #dbdfd2;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: 70rem;
+  margin: auto;
+  padding: 1.25rem clamp(1.25rem, 5vw, 3rem);
+  color: #285a48;
+  font-weight: 650;
+}
+
+.page {
+  padding: clamp(2.5rem, 11vh, 7rem) 1rem 2rem;
+}
+
+.account-card {
+  max-width: 26rem;
+  margin: auto;
+  padding: clamp(1.5rem, 6vw, 2.5rem);
+  border: 1px solid #d9decf;
+  border-top: 4px solid #35664e;
+  border-radius: 0.75rem;
+  background: #fffefa;
+  box-shadow: 0 0.5rem 2rem #3945330a;
+}
+
+.account-card h1 {
+  margin: 0 0 1.75rem;
+  font-family:
+    "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+  font-size: clamp(1.65rem, 6vw, 2rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.field {
+  margin-bottom: 1.25rem;
+}
+
+.field label,
+.account-details dt {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.625rem 0.85rem;
+  border: 1px solid #89998d;
+  border-radius: 0.4rem;
+  background: #fff;
+  font-size: 1rem;
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 3rem;
+}
+
+.visibility-button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  width: 2.75rem;
+  place-items: center;
+  border-radius: 0.35rem;
+  color: #53665a;
+}
+
+.primary-button,
+.secondary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 1.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.4rem;
+  font-weight: 600;
+}
+
+.primary-button {
+  background: #295540;
+  color: #fff;
+}
+
+.primary-button:hover {
+  background: #204631;
+}
+
+.secondary-button {
+  border: 1px solid #a3b2a5;
+  color: #2b503e;
+}
+
+.secondary-button:hover,
+.visibility-button:hover {
+  background: #eef1e9;
+}
+
+.account-card :focus-visible {
+  outline: 3px solid #227752;
+  outline-offset: 2px;
+}
+
+.account-card button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.error-message {
+  color: #913e2b;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.account-details dd {
+  overflow-wrap: anywhere;
+  font-size: 1.1rem;
+}

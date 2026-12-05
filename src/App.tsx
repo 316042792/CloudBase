@@ -1,50 +1,141 @@
-import { useEffect, useState } from "react";
-import { HashRouter as Router, Routes, Route } from "react-router-dom";
-import { checkLogin } from "./utils/cloudbase";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BookOpen } from "lucide-react";
+import {
+  getProfile,
+  logout,
+  signIn,
+  subscribeAuthChanges,
+} from "./utils/cloudbase";
+import type { AccountProfile } from "./utils/cloudbase";
 import HomePage from "./pages/HomePage";
-import Navbar from "./components/Navbar";
-import Footer from "./components/Footer";
+import LoginPage from "./pages/LoginPage";
+
+type SessionView =
+  | { status: "loading" }
+  | { status: "ready"; profile: AccountProfile | null }
+  | { status: "error"; message: string };
+
+function userMessage(error: unknown, fallback: string) {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
 
 function App() {
-  const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState<SessionView>({ status: "loading" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const latestRead = useRef(0);
+  const changingSession = useRef(false);
 
-  useEffect(() => {
-    const initAuth = async () => {
-      try {
-        const result = await checkLogin();
-        console.log("登录态检查完成:", result.isLoggedIn ? "已登录" : "未登录");
-      } catch (error) {
-        console.error("检查登录态失败", error);
-      } finally {
-        setLoading(false);
+  const refreshSession = useCallback(async () => {
+    const request = ++latestRead.current;
+    try {
+      const profile = await getProfile();
+      if (request === latestRead.current)
+        setSession({ status: "ready", profile });
+    } catch (cause) {
+      if (request === latestRead.current) {
+        setSession({
+          status: "error",
+          message: userMessage(cause, "无法读取登录状态，请检查网络后重试。"),
+        });
       }
-    };
-
-    initAuth();
+    }
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
-        <p className="mt-4 text-sm text-gray-500">加载中...</p>
-      </div>
-    );
+  useEffect(() => {
+    const sync = () => {
+      if (!changingSession.current) void refreshSession();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") sync();
+    };
+    const unsubscribe = subscribeAuthChanges(sync);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", sync);
+    sync();
+    return () => {
+      latestRead.current++;
+      unsubscribe();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", sync);
+    };
+  }, [refreshSession]);
+
+  async function changeSession(
+    action: () => Promise<unknown>,
+    fallback: string,
+  ) {
+    if (changingSession.current) return;
+    changingSession.current = true;
+    latestRead.current++;
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (cause) {
+      setError(userMessage(cause, fallback));
+    } finally {
+      changingSession.current = false;
+      await refreshSession();
+      setBusy(false);
+    }
   }
 
   return (
-    <Router>
-      <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
-        <Navbar />
-        <main className="grow">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="*" element={<HomePage />} />
-          </Routes>
-        </main>
-        <Footer />
-      </div>
-    </Router>
+    <div className="app-shell">
+      <header className="brand-bar">
+        <div className="brand">
+          <BookOpen size={27} strokeWidth={1.75} aria-hidden="true" />
+          <span>高考早读复习</span>
+        </div>
+      </header>
+      <main className="page">
+        <section className="account-card" aria-labelledby="page-title">
+          {session.status === "loading" && (
+            <h1 id="page-title" role="status">
+              正在读取登录状态…
+            </h1>
+          )}
+          {session.status === "error" && (
+            <>
+              <h1 id="page-title">暂时无法打开档案</h1>
+              <p className="error-message" role="alert">
+                {session.message}
+              </p>
+              <button
+                className="primary-button"
+                onClick={() => {
+                  setSession({ status: "loading" });
+                  void refreshSession();
+                }}
+              >
+                重新连接
+              </button>
+            </>
+          )}
+          {session.status === "ready" &&
+            (session.profile ? (
+              <HomePage
+                profile={session.profile}
+                busy={busy}
+                error={error}
+                onLogout={() => changeSession(logout, "退出失败，请稍后重试。")}
+              />
+            ) : (
+              <LoginPage
+                busy={busy}
+                error={error}
+                onLogin={(name, password) =>
+                  changeSession(
+                    () => signIn(name, password),
+                    "登录失败，请检查用户名、密码和网络后重试。",
+                  )
+                }
+              />
+            ))}
+        </section>
+      </main>
+    </div>
   );
 }
 

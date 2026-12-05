@@ -1,96 +1,144 @@
 import cloudbase from "@cloudbase/js-sdk";
 
-// 云开发环境ID，使用时请替换为您的环境ID
-export const ENV_ID = import.meta.env.VITE_ENV_ID || "your-env-id";
+export interface AccountProfile {
+  id: string;
+  username: string;
+  kind: "family" | "test";
+}
 
-// 检查环境ID是否已配置
-export const isValidEnvId = ENV_ID && ENV_ID !== "your-env-id";
+interface SessionUser {
+  id: string;
+  is_anonymous?: boolean;
+  user_metadata?: { username?: string; name?: string };
+}
 
-// 客户端 Publishable Key，可前往 https://tcb.cloud.tencent.com/dev?envId={env}#/env/apikey 获取
-const PUBLISHABLE_KEY = import.meta.env.VITE_PUBLISHABLE_KEY || "";
+interface AuthIssue {
+  status?: string;
+  category?: string;
+}
 
-/**
- * 初始化云开发实例
- */
-export const init = (config: { env?: string; timeout?: number; accessKey?: string } = {}) => {
-  const appConfig = {
-    env: config.env || ENV_ID,
-    timeout: config.timeout || 15000,
-    accessKey: config.accessKey || PUBLISHABLE_KEY,
+export const ENV_ID: string = import.meta.env.VITE_ENV_ID || "";
+const publishableKey: string = import.meta.env.VITE_PUBLISHABLE_KEY || "";
+const familyUserId: string = import.meta.env.VITE_FAMILY_USER_ID || "";
+const testUserId: string = import.meta.env.VITE_TEST_USER_ID || "";
+export const isValidEnvId = Boolean(ENV_ID && ENV_ID !== "your-env-id");
+
+export function checkEnvironment() {
+  return Boolean(isValidEnvId && publishableKey && familyUserId !== testUserId);
+}
+
+export function init(config: { env?: string; timeout?: number; accessKey?: string } = {}) {
+  return cloudbase.init({
+    env: config.env ?? ENV_ID,
+    timeout: config.timeout ?? 15000,
+    accessKey: config.accessKey ?? publishableKey,
     auth: { detectSessionInUrl: true },
+  });
+}
+
+export const app = checkEnvironment() ? init() : null;
+export const auth = app?.auth;
+
+function configuredAuth() {
+  if (!auth) {
+    throw new Error("网站登录配置尚未就绪，请联系维护者。");
+  }
+  return auth;
+}
+
+function profileFor(user: SessionUser | null | undefined): AccountProfile | null {
+  if (!user?.id || user.is_anonymous) return null;
+  let kind: AccountProfile["kind"];
+  if (user.id === familyUserId) kind = "family";
+  else if (user.id === testUserId) kind = "test";
+  else return null;
+  return {
+    id: user.id,
+    username: user.user_metadata?.username || user.user_metadata?.name || user.id,
+    kind,
   };
+}
 
-  if (!appConfig.accessKey) {
-    console.warn("客户端 Publishable Key 未配置");
+export async function checkLogin() {
+  const client = configuredAuth();
+  const { data, error }: {
+    data: { session?: { user?: SessionUser | null } | null };
+    error?: AuthIssue | null;
+  } = await client.getSession();
+  if (error && error.status !== "unauthenticated" && error.status !== "invalid_grant") {
+    throw new Error("读取登录状态失败，请检查网络后重试。");
   }
+  const profile = error ? null : profileFor(data.session?.user);
+  if (!profile) return { isLoggedIn: false, profile: null, session: null, user: null };
+  return { isLoggedIn: true, profile, session: data.session, user: data.session?.user };
+}
 
-  return cloudbase.init(appConfig);
-};
+export async function getProfile(): Promise<AccountProfile | null> {
+  return (await checkLogin()).profile;
+}
 
-/**
- * 默认的云开发实例
- */
-export const app = init();
+const accountChangeKey = `gaokao-review:${ENV_ID}:account-change`;
 
-/**
- * 获取 auth 实例
- */
-export const auth = app.auth;
-
-/**
- * 检查环境配置是否有效
- */
-export const checkEnvironment = () => {
-  if (!isValidEnvId) {
-    console.error(
-      "❌ 云开发环境ID未配置\n\n请按以下步骤配置：\n" +
-      "1. 创建 .env.local 文件\n" +
-      "2. 设置 VITE_ENV_ID=your-env-id 和 VITE_PUBLISHABLE_KEY=your-key\n" +
-      "3. 重启开发服务器\n\n" +
-      "获取环境ID：https://console.cloud.tencent.com/tcb"
-    );
-    return false;
+function notifyOtherTabs(action: "sign-in" | "sign-out") {
+  // 只发出身份切换通知。会话和凭据由 SDK 管理。
+  try {
+    window.localStorage.setItem(accountChangeKey, `${action}:${Date.now()}`);
+  } catch {
+    console.warn("当前浏览器限制了跨标签页的登录通知。");
   }
-  return true;
-};
+}
 
-/**
- * 检查用户登录态（使用 getSession API）
- *
- * 注意：accessKey 初始化后，废弃的 getLoginState() 会返回带 uid 的对象（即使未登录）。
- * 应使用 auth.getSession() — 未登录时返回 data.session === undefined。
- */
-export const checkLogin = async () => {
-  if (!checkEnvironment()) {
-    throw new Error("环境ID未配置");
-  }
-
-  const { data, error } = await auth.getSession();
-
+export async function signIn(username: string, password: string): Promise<AccountProfile> {
+  const client = configuredAuth();
+  const { error }: { error?: AuthIssue | null } = await client.signInWithPassword({
+    username: username.trim(),
+    password,
+  });
   if (error) {
-    console.warn("获取会话失败:", error.message);
-    return { isLoggedIn: false, session: null, user: null };
+    if (error.category === "INVALID_CREDENTIALS" || error.category === "USER_NOT_FOUND") {
+      throw new Error("账号或密码有误，请重新输入。");
+    }
+    if (error.category === "USER_STATUS_ABNORMAL") {
+      throw new Error("当前账号暂时无法登录，请联系维护者。");
+    }
+    if (error.category === "PROVIDER_NOT_ENABLED") {
+      throw new Error("网站尚未启用账号密码登录，请联系维护者。");
+    }
+    throw new Error("登录失败，请检查网络后重试。");
   }
-
-  if (data.session && !data.session.user?.is_anonymous) {
-    // 已登录（非匿名用户）
-    return { isLoggedIn: true, session: data.session, user: data.session.user };
+  const profile = await getProfile();
+  if (!profile) {
+    await logout();
+    throw new Error("该账号尚未绑定复习档案，请使用已开通的账号。");
   }
+  notifyOtherTabs("sign-in");
+  return profile;
+}
 
-  // 未登录或匿名用户
-  return { isLoggedIn: false, session: null, user: null };
-};
-
-/**
- * 退出登录
- */
-export const logout = async () => {
-  const { error } = await auth.signOut();
-  if (error) {
-    console.error("退出登录失败:", error.message);
-    throw error;
-  }
+export async function logout() {
+  const { error } = await configuredAuth().signOut();
+  if (error) throw new Error("退出登录失败，请重试。");
+  notifyOtherTabs("sign-out");
   return { success: true, message: "已成功退出登录" };
-};
+}
+
+export function subscribeAuthChanges(listener: () => void): () => void {
+  let active = true;
+  const subscription = auth?.onAuthStateChange(() => {
+    queueMicrotask(() => {
+      if (active) listener();
+    });
+  }).data.subscription;
+  // 其他标签页更换账号时，重新初始化 SDK，清除其内存中缓存的旧身份。
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === accountChangeKey) window.location.reload();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    active = false;
+    subscription?.unsubscribe();
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
 export default { init, app, auth, checkLogin, logout, checkEnvironment, isValidEnvId };
