@@ -19,12 +19,10 @@ interface AuthIssue {
 
 export const ENV_ID: string = import.meta.env.VITE_ENV_ID || "";
 const publishableKey: string = import.meta.env.VITE_PUBLISHABLE_KEY || "";
-const familyUserId: string = import.meta.env.VITE_FAMILY_USER_ID || "";
-const testUserId: string = import.meta.env.VITE_TEST_USER_ID || "";
 export const isValidEnvId = Boolean(ENV_ID && ENV_ID !== "your-env-id");
 
 export function checkEnvironment() {
-  return Boolean(isValidEnvId && publishableKey && familyUserId !== testUserId);
+  return Boolean(isValidEnvId && publishableKey);
 }
 
 export function init(config: { env?: string; timeout?: number; accessKey?: string } = {}) {
@@ -39,28 +37,40 @@ export function init(config: { env?: string; timeout?: number; accessKey?: strin
 export const app = checkEnvironment() ? init() : null;
 export const auth = app?.auth;
 
-function configuredAuth() {
-  if (!auth) {
+function configuredApp() {
+  if (!app) {
     throw new Error("网站登录配置尚未就绪，请联系维护者。");
   }
-  return auth;
+  return app;
 }
 
-function profileFor(user: SessionUser | null | undefined): AccountProfile | null {
+async function profileFor(user: SessionUser | null | undefined): Promise<AccountProfile | null> {
   if (!user?.id || user.is_anonymous) return null;
-  let kind: AccountProfile["kind"];
-  if (user.id === familyUserId) kind = "family";
-  else if (user.id === testUserId) kind = "test";
-  else return null;
+
+  const { data, error }: { data: unknown; error: unknown } =
+    await configuredApp().rdb().rpc("current_review_profile");
+  if (error) throw new Error("读取复习档案失败，请稍后重试。", { cause: error });
+  if (!Array.isArray(data)) throw new Error("复习档案响应异常，请联系维护者。");
+  if (data.length === 0) return null;
+
+  const row: unknown = data[0];
+  if (
+    data.length !== 1 ||
+    !row || typeof row !== "object" ||
+    !("owner_id" in row) || row.owner_id !== user.id ||
+    !("kind" in row) || (row.kind !== "family" && row.kind !== "test")
+  ) {
+    throw new Error("复习档案绑定异常，请联系维护者。");
+  }
   return {
     id: user.id,
     username: user.user_metadata?.username || user.user_metadata?.name || user.id,
-    kind,
+    kind: row.kind,
   };
 }
 
 export async function checkLogin() {
-  const client = configuredAuth();
+  const client = configuredApp().auth;
   const { data, error }: {
     data: { session?: { user?: SessionUser | null } | null };
     error?: AuthIssue | null;
@@ -68,7 +78,7 @@ export async function checkLogin() {
   if (error && error.status !== "unauthenticated" && error.status !== "invalid_grant") {
     throw new Error("读取登录状态失败，请检查网络后重试。");
   }
-  const profile = error ? null : profileFor(data.session?.user);
+  const profile = error ? null : await profileFor(data.session?.user);
   if (!profile) return { isLoggedIn: false, profile: null, session: null, user: null };
   return { isLoggedIn: true, profile, session: data.session, user: data.session?.user };
 }
@@ -89,7 +99,7 @@ function notifyOtherTabs(action: "sign-in" | "sign-out") {
 }
 
 export async function signIn(username: string, password: string): Promise<AccountProfile> {
-  const client = configuredAuth();
+  const client = configuredApp().auth;
   const { error }: { error?: AuthIssue | null } = await client.signInWithPassword({
     username: username.trim(),
     password,
@@ -116,7 +126,7 @@ export async function signIn(username: string, password: string): Promise<Accoun
 }
 
 export async function logout() {
-  const { error } = await configuredAuth().signOut();
+  const { error } = await configuredApp().auth.signOut();
   if (error) throw new Error("退出登录失败，请重试。");
   notifyOtherTabs("sign-out");
   return { success: true, message: "已成功退出登录" };

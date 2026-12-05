@@ -1,8 +1,8 @@
 # 高考早读复习网站
 
-妈妈和妹妹共用家庭账号，项目发起人用独立账号做手机测试。步骤 1 接入 CloudBase 用户名密码登录，登录后可查看当前账号及档案类型。[需求规格](specs/gaokao-review/requirements.md) · [实施计划](specs/gaokao-review/tasks.md)
+妈妈和妹妹共用家庭账号，项目发起人用独立账号做手机测试。网站使用 CloudBase 用户名密码登录，由 PostgreSQL 根据当前用户身份返回档案并限制数据访问。[需求规格](specs/gaokao-review/requirements.md) · [实施计划](specs/gaokao-review/tasks.md)
 
-手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。用测试账号登录后可以刷新页面，再退出，核对是否回到登录页。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=step1-001)
+手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。用测试账号登录后可以刷新页面，再退出，核对是否回到登录页。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=step2-002)
 
 
 [![Powered by CloudBase](https://7463-tcb-advanced-a656fc-1257967285.tcb.qcloud.la/mcp/powered-by-cloudbase-badge.svg)](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit)  
@@ -53,7 +53,7 @@ npm install
 ### 配置云开发环境
 
 1. 将 `.env.example` 复制为 `.env.local`，填写目标环境的 `VITE_ENV_ID` 和 Web 端公开密钥 `VITE_PUBLISHABLE_KEY`。
-2. 将两个普通应用账号的 CloudBase UID 分别填入 `VITE_FAMILY_USER_ID` 和 `VITE_TEST_USER_ID`。网页根据登录会话的 UID 显示对应的家庭档案或测试档案入口。
+2. 对新环境，先将仓库里的 [SQL 迁移](cloudbase/migrations/20261205081638_create_review_archive.sql) 应用到 PostgreSQL，再由管理端用身份认证系统中的真实 UID 建立两条档案绑定。向 `public.review_profiles(owner_id, kind)` 写入家庭 UID 与 `family`、测试 UID 与 `test` 的对应关系。当前测试环境已完成绑定。
 3. 在该环境中启用用户名密码登录，并核对访问网站所用的安全域名。修改上述变量后，重新启动 Vite 或重新构建。账号密码仅在登录页面输入。
 
 ### 本地开发
@@ -216,35 +216,14 @@ const ComponentWithNavigation = () => {
 
 ### 初始化云开发
 
-当前网站在 `src/utils/cloudbase.ts` 初始化 SDK，使用 `auth.getSession()` 恢复登录会话，并根据非匿名用户的 UID 确定档案入口。
+当前网站在 `src/utils/cloudbase.ts` 初始化 SDK，使用 `auth.getSession()` 恢复登录会话，并调用 `app.rdb().rpc("current_review_profile")` 读取该用户的档案绑定。数据库函数只返回本人绑定的档案。
 
-### 使用云数据库、云函数、云存储
+### 档案数据与权限
 
-下段是原始模板的其他服务示例。复习档案的数据表和行级权限将在实施计划的第 2 步接入 PostgreSQL。
-
-```jsx
-import { app, checkLogin } from '../utils/cloudbase';
-
-// 数据库操作
-await checkLogin();
-const db = app.database();
-const result = await db.collection('users').get(); // 查询数据
-await db.collection('users').add({ name: 'test' }); // 添加数据
-// 调用云函数
-const funcResult = await app.callFunction({ name: 'getEnvInfo' });
-// 文件上传
-const uploadResult = await app.uploadFile({ cloudPath: 'test.jpg', filePath: file });
-// 数据模型
-const models = app.models;
-```
-
-### 重要说明
-
-1. 环境、Web 公开密钥和获准的用户 UID 通过上文的 `.env.local` 设置。
-2. 用户名密码由 CloudBase 身份认证验证，档案访问权限将在数据库中按用户 UID 执行。
-3. 所有云开发功能都通过初始化的应用实例直接调用，无需二次封装。
-4. `checkLogin` 方法会检查当前登录状态，如果已登录则返回当前登录状态。
-5. 在使用数据库、云函数、云存储等功能前，请确保在云开发控制台中已创建相应的资源。
+- `review_profiles` 保存账号与档案的绑定。普通用户只读自己的绑定。
+- `review_items` 保存描述、当前排程和版本。普通用户可新增和编辑本人条目的描述。所有者由当前会话确定，首次应复习日默认为北京时间次日。
+- `review_sheets`、`review_sheet_items` 保存原单、题号、原文和分页。复合外键保证同一行的纸单和记忆项属于同一档案。
+- `review_events` 保存四档评分、实际复习时间和首次录入时间，同一项每个早读日期只计一次。纸单和评分表当前仅开放本人的读取，其事务写入口分别在步骤 4 和 6 接入。
 
 ## 贡献指南
 
