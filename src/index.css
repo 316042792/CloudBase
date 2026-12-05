@@ -148,3 +148,227 @@
   overflow-wrap: anywhere;
   font-size: 1.1rem;
 }
+
+.archive-page {
+  padding-top: clamp(1rem, 4vh, 3rem);
+}
+
+.archive-card {
+  max-width: 60rem;
+  padding: clamp(1.1rem, 4vw, 2.5rem);
+}
+
+.archive-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #d9decf;
+}
+
+.archive-heading > div,
+.archive-content > section {
+  min-width: 0;
+}
+
+.archive-heading h1 {
+  margin-bottom: 0.35rem;
+}
+
+.archive-heading .account-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.45rem;
+  color: #506357;
+}
+
+.archive-heading .account-details dt,
+.archive-heading .account-details dd {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.logout-button,
+.list-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #a3b2a5;
+  border-radius: 0.4rem;
+  color: #2b503e;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.logout-button:hover,
+.list-button:enabled:hover {
+  background: #eef1e9;
+}
+
+.archive-content {
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 1.3rem;
+}
+
+.section-title {
+  margin-bottom: 1rem;
+  font-family:
+    "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.entry-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem;
+  margin-bottom: 1rem;
+  padding: 0.2rem;
+  border-radius: 0.5rem;
+  background: #eef1e9;
+}
+
+.entry-modes label {
+  position: relative;
+  cursor: pointer;
+}
+
+.entry-modes input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.entry-modes span {
+  display: grid;
+  min-height: 2.75rem;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  color: #4b6050;
+  font-size: 0.9rem;
+}
+
+.entry-modes input:checked + span {
+  border-color: #9eb6a5;
+  background: #fffefa;
+  color: #254e38;
+  font-weight: 650;
+}
+
+.entry-modes input:focus-visible + span {
+  outline: 3px solid #227752;
+  outline-offset: 1px;
+}
+
+.entry-field {
+  margin-bottom: 0.85rem;
+}
+
+.entry-field textarea {
+  display: block;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #89998d;
+  border-radius: 0.4rem;
+  background: #fff;
+  font-size: 1rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.entry-field textarea::placeholder {
+  color: #6f786f;
+}
+
+.save-button {
+  margin-top: 0.6rem;
+}
+
+.entry-feedback,
+.list-note {
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.entry-feedback {
+  margin-top: 0.7rem;
+}
+
+.entry-feedback[role="status"] {
+  color: #285a41;
+}
+
+.archive-list {
+  padding-top: 1.35rem;
+  border-top: 1px solid #d9decf;
+}
+
+.list-note,
+.item-list li > div,
+.list-pagination {
+  color: #526258;
+}
+
+.item-list li {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid #e1e6dc;
+}
+
+.item-list li:first-child {
+  padding-top: 0;
+}
+
+.item-list p {
+  margin-bottom: 0.2rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.item-list li > div,
+.list-pagination {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-list time {
+  margin-left: 0.25rem;
+}
+
+.list-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.account-card .list-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+@media (min-width: 46rem) {
+  .archive-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+    padding-top: 1.6rem;
+  }
+
+  .archive-list {
+    padding: 0 0 0 2rem;
+    border-top: 0;
+    border-left: 1px solid #d9decf;
+  }
+}

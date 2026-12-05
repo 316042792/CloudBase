@@ -81,6 +81,8 @@ function App() {
     }
   }
 
+  const hasProfile = session.status === "ready" && session.profile;
+
   return (
     <div className="app-shell">
       <header className="brand-bar">
@@ -89,8 +91,11 @@ function App() {
           <span>高考早读复习</span>
         </div>
       </header>
-      <main className="page">
-        <section className="account-card" aria-labelledby="page-title">
+      <main className={hasProfile ? "page archive-page" : "page"}>
+        <section
+          className={hasProfile ? "account-card archive-card" : "account-card"}
+          aria-labelledby="page-title"
+        >
           {session.status === "loading" && (
             <h1 id="page-title" role="status">
               正在读取登录状态…
@@ -116,6 +121,7 @@ function App() {
           {session.status === "ready" &&
             (session.profile ? (
               <HomePage
+                key={session.profile.id}
                 profile={session.profile}
                 busy={busy}
                 error={error}

@@ -37,7 +37,7 @@ export function init(config: { env?: string; timeout?: number; accessKey?: strin
 export const app = checkEnvironment() ? init() : null;
 export const auth = app?.auth;
 
-function configuredApp() {
+export function configuredApp() {
   if (!app) {
     throw new Error("网站登录配置尚未就绪，请联系维护者。");
   }

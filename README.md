@@ -2,7 +2,7 @@
 
 妈妈和妹妹共用家庭账号，项目发起人用独立账号做手机测试。网站使用 CloudBase 用户名密码登录，由 PostgreSQL 根据当前用户身份返回档案并限制数据访问。[需求规格](specs/gaokao-review/requirements.md) · [实施计划](specs/gaokao-review/tasks.md)
 
-手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。用测试账号登录后可以刷新页面，再退出，核对是否回到登录页。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=step2-002)
+手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。用测试账号登录后，在“新增记忆项”输入知识点，或选择“英语词表”并每行输入一个词。保存后可以在“已录记忆项”核对原文和复习日期。新项从北京时间次日开始复习。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=step3-004)
 
 
 [![Powered by CloudBase](https://7463-tcb-advanced-a656fc-1257967285.tcb.qcloud.la/mcp/powered-by-cloudbase-badge.svg)](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit)  
@@ -41,7 +41,7 @@
 
 ### 前提条件
 
-- 安装 Node.js (版本 14 或更高)
+- 本项目使用 Node.js 22.20.0 验证构建和排程测试。
 - 腾讯云开发账号 (可在[腾讯云开发官网](https://tcb.cloud.tencent.com/)注册)
 
 ### 安装依赖
@@ -53,7 +53,7 @@ npm install
 ### 配置云开发环境
 
 1. 将 `.env.example` 复制为 `.env.local`，填写目标环境的 `VITE_ENV_ID` 和 Web 端公开密钥 `VITE_PUBLISHABLE_KEY`。
-2. 对新环境，先将仓库里的 [SQL 迁移](cloudbase/migrations/20261205081638_create_review_archive.sql) 应用到 PostgreSQL，再由管理端用身份认证系统中的真实 UID 建立两条档案绑定。向 `public.review_profiles(owner_id, kind)` 写入家庭 UID 与 `family`、测试 UID 与 `test` 的对应关系。当前测试环境已完成绑定。
+2. 对新环境，先按文件名的时间顺序将[数据库迁移](cloudbase/migrations/)应用到 PostgreSQL，再由管理端用身份认证系统中的真实 UID 建立两条档案绑定。向 `public.review_profiles(owner_id, kind)` 写入家庭 UID 与 `family`、测试 UID 与 `test` 的对应关系。当前测试环境已完成绑定。
 3. 在该环境中启用用户名密码登录，并核对访问网站所用的安全域名。修改上述变量后，重新启动 Vite 或重新构建。账号密码仅在登录页面输入。
 
 ### 本地开发
@@ -222,8 +222,13 @@ const ComponentWithNavigation = () => {
 
 - `review_profiles` 保存账号与档案的绑定。普通用户只读自己的绑定。
 - `review_items` 保存描述、当前排程和版本。普通用户可新增和编辑本人条目的描述。所有者由当前会话确定，首次应复习日默认为北京时间次日。
+- 录入页通过 `save_review_items` 一次保存一组描述。回执丢失后在同一页面重试会沿用原编号，已保存的项只保留一份。
 - `review_sheets`、`review_sheet_items` 保存原单、题号、原文和分页。复合外键保证同一行的纸单和记忆项属于同一档案。
 - `review_events` 保存四档评分、实际复习时间和首次录入时间，同一项每个早读日期只计一次。纸单和评分表当前仅开放本人的读取，其事务写入口分别在步骤 4 和 6 接入。
+
+### 早读排程
+
+[排程函数](src/utils/reviewSchedule.ts)使用锁定的 `ts-fsrs@5.4.2`、FSRS-6 默认权重和 90% 目标保留率，关闭随机扰动。按实际复习时间回放每一项的评分历史，分别保留算法到期时刻和北京时间上纸日期。“忘记”和当天到期的短间隔都安排在实际复习的次日早读。运行 `npm run test:schedule` 可验证四档评分、北京时间跨日、补记与更正。
 
 ## 贡献指南
 
