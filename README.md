@@ -2,7 +2,7 @@
 
 妈妈和妹妹共用家庭账号，项目发起人用独立账号做手机测试。网站使用 CloudBase 用户名密码登录，由 PostgreSQL 根据当前用户身份返回档案并限制数据访问。[需求规格](specs/gaokao-review/requirements.md) · [实施计划](specs/gaokao-review/tasks.md)
 
-手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。在“记忆项”录入知识点或逐行录入英语词表，新项从北京时间次日开始复习。打开“复习单”，选择今天、明天或指定日期后生成。通过“历史复习单”可按单号重新打开原文和题号。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=step4-006)
+手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。在“记忆项”录入知识点或逐行录入英语词表，新项从北京时间次日开始复习。打开“复习单”，选择今天、明天或指定日期后生成。新单及“历史复习单”中的原单都可以逐页导出 PDF。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=matrix-009)
 
 
 [![Powered by CloudBase](https://7463-tcb-advanced-a656fc-1257967285.tcb.qcloud.la/mcp/powered-by-cloudbase-badge.svg)](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit)  
@@ -229,6 +229,16 @@ const ComponentWithNavigation = () => {
 ### 早读排程
 
 [排程函数](src/utils/reviewSchedule.ts)使用锁定的 `ts-fsrs@5.4.2`、FSRS-6 默认权重和 90% 目标保留率，关闭随机扰动。按实际复习时间回放每一项的评分历史，分别保留算法到期时刻和北京时间上纸日期。“忘记”和当天到期的短间隔都安排在实际复习的次日早读。运行 `npm run test:schedule` 可验证四档评分、北京时间跨日、补记与更正。
+
+### 逐页打印
+
+进入原单后点“导出逐页 PDF”，选择页码，再打开或下载这一页。每份文件是一页 210 × 297 毫米的竖向 A4，文件名以复习日期开头，接着是页序、正背面和可区分同日复习单的短单号。纸面保留完整单号、原题号和四档空白评价框。
+
+新单和首次导出的历史单采用 B「速勾版」。描述在左，右侧四列依次是忘记、困难、良好、轻松，每项只勾一个 4.5 毫米方框。跨页长题在最后一段旁评分。已经按初版导出过的原单沿用原版式。想用新版复习同一日期的内容，可以按该日当前到期情况另建一单。[版式迁移](cloudbase/migrations/20261205092237_use_matrix_sheet_layout.sql)
+
+打印选择原尺寸（100%），先打正面，沿长边手动翻纸后再打对应背面。奇数页左侧和偶数页右侧均留白 30 毫米。[四页试打印样本](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/index.html?v=matrix-009)
+
+首次导出将每题的起止页保存到原单，后续重打按这份原单的版式版本核对分页。浏览器在导出时加载固定字库，生成当前页时嵌入所用字形。遇到缺字会提示具体题号和字符。[分页迁移](cloudbase/migrations/20261205085216_freeze_sheet_layout.sql) · [字体许可证](public/licenses/NotoSansSC-OFL.txt)
 
 ## 贡献指南
 

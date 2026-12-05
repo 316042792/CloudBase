@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>早读复习单 · 版式选稿</title>
+    <style>
+      * { box-sizing: border-box }
+      :root { color-scheme: light; color: #24382e; background: #f5f4ef; font: 16px/1.55 "Source Sans 3","PingFang SC","Microsoft YaHei",sans-serif }
+      body { margin: 0 }
+      main { max-width: 88rem; margin: 0 auto; padding: clamp(1rem,3.3vw,3rem) }
+      header { border-top: 3px solid #365644; padding: 1rem 0 1.25rem; margin-bottom: 1.1rem; border-bottom: 1px solid #c6cbbf }
+      h1 { font: 650 clamp(1.65rem,3.5vw,2.65rem)/1.35 "Noto Serif CJK SC","Songti SC",SimSun,serif; margin: 0 0 .35rem }
+      header p, article p { margin: 0; color: #506055 }
+      .choices { display: none }
+      .designs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.9rem,2.5vw,2rem) }
+      article { min-width: 0 }
+      h2 { margin: 0 0 .25rem; font-size: 1.2rem; line-height: 1.5 }
+      h2 b { margin-right: .4rem; color: #42644e }
+      article p { font-size: .95rem }
+      .actions { margin: .45rem 0 .65rem; display: flex; gap: 1.25rem }
+      a { color: #28533d; text-underline-offset: .2em }
+      .actions a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600 }
+      .sheet { display: block; border: 1px solid #c6cbbf; background: white; box-shadow: 0 3px 9px #24382e10 }
+      .sheet img { display: block; width: 100%; height: auto; aspect-ratio: 210/297 }
+      :focus-visible { outline: 3px solid #366c4d; outline-offset: 3px }
+      @media (max-width: 48rem) {
+        header { padding-top: .65rem; padding-bottom: .85rem; margin-bottom: .8rem }
+        .designs { display: block }
+        article + article { margin-top: 1.75rem }
+        .enhanced article + article { margin-top: 0 }
+        .enhanced .choices { display: flex; gap: .35rem; margin-bottom: 1rem }
+        .choices button { flex: 1; min-height: 2.75rem; padding: .35rem .1rem; font: inherit; font-weight: 600; color: #35523e; background: transparent; border: 1px solid #a3b0a1; border-radius: .3rem }
+        .choices button[aria-pressed="true"] { background: #34573f; color: white; border-color: #34573f }
+        .enhanced article[data-active="false"] { display: none }
+        .actions { margin: .1rem 0 .4rem }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>早读复习单 · 版式选稿</h1>
+        <p>同一组 10 项内容，每版一页 A4 正面，左侧留白 30 毫米。</p>
+      </header>
+      <nav class="choices" aria-label="切换样稿">
+        <button type="button" aria-controls="book" aria-pressed="false">A 书页</button>
+        <button type="button" aria-controls="matrix" aria-pressed="true">B 速勾</button>
+        <button type="button" aria-controls="cards" aria-pressed="false">C 双栏</button>
+      </nav>
+      <div class="designs">
+        <article id="book" data-active="false">
+          <h2><b>A</b> 书页版</h2>
+          <p>单栏读题，在每题下方勾选评价。</p>
+          <div class="actions"><a href="book.pdf" target="_blank" rel="noopener">打开 PDF</a><a href="book.pdf" download="261206-复习单-01正面-A书页.pdf">下载样稿</a></div>
+          <a class="sheet" href="book.pdf" target="_blank" rel="noopener"><img src="book.webp" width="840" height="1188" alt="书页版整页预览，点开查看 PDF"></a>
+        </article>
+        <article id="matrix" data-active="true">
+          <h2><b>B</b> 速勾版</h2>
+          <p>四档评价列在右侧，按题号逐行勾选。</p>
+          <div class="actions"><a href="matrix.pdf" target="_blank" rel="noopener">打开 PDF</a><a href="matrix.pdf" download="261206-复习单-01正面-B速勾.pdf">下载样稿</a></div>
+          <a class="sheet" href="matrix.pdf" target="_blank" rel="noopener"><img src="matrix.webp" width="840" height="1188" alt="速勾版整页预览，点开查看 PDF"></a>
+        </article>
+        <article id="cards" data-active="false">
+          <h2><b>C</b> 双栏卡片版</h2>
+          <p>每格一题，描述与评价集中在同一格内。</p>
+          <div class="actions"><a href="cards.pdf" target="_blank" rel="noopener">打开 PDF</a><a href="cards.pdf" download="261206-复习单-01正面-C双栏.pdf">下载样稿</a></div>
+          <a class="sheet" href="cards.pdf" target="_blank" rel="noopener"><img src="cards.webp" width="840" height="1188" alt="双栏卡片版整页预览，点开查看 PDF"></a>
+        </article>
+      </div>
+    </main>
+    <script>
+      const choices = document.querySelectorAll(".choices button");
+      function selectDesign(id) {
+        for (const button of choices) {
+          const selected = button.getAttribute("aria-controls") === id;
+          button.setAttribute("aria-pressed", String(selected));
+          document.getElementById(button.getAttribute("aria-controls")).dataset.active = String(selected);
+        }
+      }
+      for (const button of choices) {
+        button.addEventListener("click", () => selectDesign(button.getAttribute("aria-controls")));
+      }
+      document.documentElement.classList.add("enhanced");
+    </script>
+  </body>
+</html>

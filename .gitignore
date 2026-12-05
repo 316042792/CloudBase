@@ -12,6 +12,16 @@ dist
 dist-ssr
 *.local
 
+# 本机环境配置，仓库保留示例
+.env
+.env.*
+!.env.example
+
+# 构建和字库重建缓存
+*.tsbuildinfo
+__pycache__/
+*.pyc
+
 # Editor directories and files
 !.vscode/extensions.json
 .idea
@@ -21,5 +31,3 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.env.local
-.env.local

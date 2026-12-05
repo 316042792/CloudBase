@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { listReviewSheets, readReviewSheet } from "../services/reviewSheets";
 import type { ReviewSheet, ReviewSheetLine } from "../services/reviewSheets";
+import SheetPdfExport from "./SheetPdfExport";
 
 const beijingTime = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
@@ -253,6 +254,13 @@ export function OriginalSheet({
       )}
       {lines.status === "ready" && (
         <>
+          {total > 0 && (
+            <SheetPdfExport
+              ownerId={ownerId}
+              sheet={summary}
+              lines={lines.data}
+            />
+          )}
           {total > linesPerGroup ? (
             <nav className="list-pagination" aria-label="原单题号范围">
               <button

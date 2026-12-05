@@ -449,6 +449,30 @@
   font-weight: 650;
 }
 
+.sheet-pdf-export {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.pdf-page-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pdf-page-controls select {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #89998d;
+  border-radius: 0.4rem;
+  background: #fff;
+  font: inherit;
+}
+
 @media (min-width: 46rem) {
   .archive-content {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
