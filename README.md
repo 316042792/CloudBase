@@ -2,7 +2,7 @@
 
 妈妈和妹妹共用家庭账号，项目发起人用独立账号做手机测试。网站使用 CloudBase 用户名密码登录，由 PostgreSQL 根据当前用户身份返回档案并限制数据访问。[需求规格](specs/gaokao-review/requirements.md) · [实施计划](specs/gaokao-review/tasks.md)
 
-手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。用测试账号登录后，在“新增记忆项”输入知识点，或选择“英语词表”并每行输入一个词。保存后可以在“已录记忆项”核对原文和复习日期。新项从北京时间次日开始复习。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=step3-004)
+手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。在“记忆项”录入知识点或逐行录入英语词表，新项从北京时间次日开始复习。打开“复习单”，选择今天、明天或指定日期后生成。通过“历史复习单”可按单号重新打开原文和题号。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=step4-006)
 
 
 [![Powered by CloudBase](https://7463-tcb-advanced-a656fc-1257967285.tcb.qcloud.la/mcp/powered-by-cloudbase-badge.svg)](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit)  
@@ -223,8 +223,8 @@ const ComponentWithNavigation = () => {
 - `review_profiles` 保存账号与档案的绑定。普通用户只读自己的绑定。
 - `review_items` 保存描述、当前排程和版本。普通用户可新增和编辑本人条目的描述。所有者由当前会话确定，首次应复习日默认为北京时间次日。
 - 录入页通过 `save_review_items` 一次保存一组描述。回执丢失后在同一页面重试会沿用原编号，已保存的项只保留一份。
-- `review_sheets`、`review_sheet_items` 保存原单、题号、原文和分页。复合外键保证同一行的纸单和记忆项属于同一档案。
-- `review_events` 保存四档评分、实际复习时间和首次录入时间，同一项每个早读日期只计一次。纸单和评分表当前仅开放本人的读取，其事务写入口分别在步骤 4 和 6 接入。
+- `generate_review_sheet` 在一次事务中，把该档案截至目标日到期的全部记忆项写入 `review_sheets` 和 `review_sheet_items`。原题号按应复习日、记忆项 ID 升序确定。已有单号重试会返回同一份原单，目标日没有到期项时不留下空单。普通账号可以读取自己的原单，明细由数据库生成。[生成复习单的迁移](cloudbase/migrations/20261205084114_generate_review_sheet.sql)
+- `review_events` 保存四档评分、实际复习时间和首次录入时间，同一项每个早读日期只计一次。生成或重开原单不会写入评分。评分回录在步骤 6 接入。
 
 ### 早读排程
 

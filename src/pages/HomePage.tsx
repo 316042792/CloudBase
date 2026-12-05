@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LogOut } from "lucide-react";
 import ReviewItemForm from "../components/ReviewItemForm";
 import ReviewItemList from "../components/ReviewItemList";
+import ReviewSheets from "../components/ReviewSheets";
 import type { AccountProfile } from "../utils/cloudbase";
 
 interface HomePageProps {
@@ -13,6 +14,8 @@ interface HomePageProps {
 
 function HomePage({ profile, busy, error, onLogout }: HomePageProps) {
   const [listVersion, setListVersion] = useState(0);
+  const [area, setArea] = useState<"items" | "sheets">("items");
+  const [visitedSheets, setVisitedSheets] = useState(false);
   return (
     <>
       <header className="archive-heading">
@@ -40,14 +43,44 @@ function HomePage({ profile, busy, error, onLogout }: HomePageProps) {
           {error}
         </p>
       )}
-      <div className="archive-content">
-        <ReviewItemForm
-          ownerId={profile.id}
-          disabled={busy}
-          onSaved={() => setListVersion((v) => v + 1)}
-        />
-        <ReviewItemList key={listVersion} ownerId={profile.id} />
+      <nav className="archive-nav" aria-label="档案功能">
+        <button
+          type="button"
+          aria-pressed={area === "items"}
+          onClick={() => setArea("items")}
+        >
+          记忆项
+        </button>
+        <button
+          type="button"
+          aria-pressed={area === "sheets"}
+          onClick={() => {
+            setVisitedSheets(true);
+            setArea("sheets");
+          }}
+        >
+          复习单
+        </button>
+      </nav>
+      <div hidden={area !== "items"}>
+        <div className="archive-content">
+          <ReviewItemForm
+            ownerId={profile.id}
+            disabled={busy}
+            onSaved={() => setListVersion((v) => v + 1)}
+          />
+          <ReviewItemList key={listVersion} ownerId={profile.id} />
+        </div>
       </div>
+      {visitedSheets && (
+        <div hidden={area !== "sheets"}>
+          <ReviewSheets
+            ownerId={profile.id}
+            disabled={busy}
+            active={area === "sheets"}
+          />
+        </div>
+      )}
     </>
   );
 }

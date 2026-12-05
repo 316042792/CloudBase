@@ -359,6 +359,96 @@
   opacity: 0.55;
 }
 
+.archive-nav, .sheet-shortcuts, .sheet-history-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.archive-nav {
+  padding-top: 0.75rem;
+  border-bottom: 1px solid #d9decf;
+}
+
+.archive-nav button {
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border-bottom: 3px solid transparent;
+  color: #526258;
+}
+
+.archive-nav [aria-pressed="true"] {
+  border-bottom-color: #35664e;
+  color: #254e38;
+  font-weight: 650;
+}
+
+.sheet-shortcuts {
+  margin-bottom: 0.55rem;
+}
+
+.sheet-shortcuts [aria-pressed="true"] {
+  background: #e6eee8;
+  border-color: #688b72;
+}
+
+.sheet-date input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sheet-history-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.sheet-history-row strong {
+  color: #213a32;
+  font-size: 1rem;
+}
+
+.sheet-history time {
+  margin-left: 0;
+}
+
+.sheet-id {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+  user-select: all;
+}
+
+.sheet-original {
+  padding-top: 1.3rem;
+}
+
+.sheet-original h2 {
+  margin-bottom: 0;
+}
+
+.sheet-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.3rem 0.8rem;
+  padding: 1rem 0;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #d9decf;
+}
+
+.sheet-summary dt {
+  color: #526258;
+}
+
+.sheet-lines {
+  list-style: decimal outside;
+  padding-left: 2.8rem;
+  margin-top: 1rem;
+}
+
+.sheet-lines li::marker {
+  font-weight: 650;
+}
+
 @media (min-width: 46rem) {
   .archive-content {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
