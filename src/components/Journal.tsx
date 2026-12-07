@@ -12,6 +12,7 @@ import { readJournal } from "../services/reviewReceipts";
 import { onRatingConfirmed } from "../services/reviewRatings";
 import type { JournalData, SheetReceipt } from "../services/reviewReceipts";
 import { relativeReviewDate, useReviewDay } from "../utils/reviewDay";
+import JournalInsights from "./JournalInsights";
 
 export interface JournalSelection {
   sheet: SheetReceipt;
@@ -364,6 +365,7 @@ export default function Journal(props: JournalProps) {
           </div>
         </section>
       )}
+      <JournalInsights ownerId={props.ownerId} today={today} version={version} />
     </>
   );
 }

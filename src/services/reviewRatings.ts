@@ -2,6 +2,12 @@ import { configuredApp } from "../utils/cloudbase";
 import { calculateReviewSchedule } from "../utils/reviewSchedule.ts";
 
 export type ReviewGrade = 1 | 2 | 3 | 4;
+export const gradeNames = {
+  1: "忘记",
+  2: "困难",
+  3: "良好",
+  4: "轻松",
+} as const;
 
 export interface SavedRating {
   id: string;

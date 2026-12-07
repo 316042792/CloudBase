@@ -1,0 +1,239 @@
+.journal-insights {
+  display: grid;
+  align-items: start;
+  gap: 1.3rem;
+  margin-block-start: clamp(1.6rem, 4vw, 2.8rem);
+}
+
+.journal-insights h2 {
+  margin: 0;
+  color: var(--journal-ink);
+  font: 700 clamp(1.28rem, 3vw, 1.7rem) / 1.4 var(--journal-serif);
+}
+
+.journal-recall,
+.journal-postmarks {
+  min-width: 0;
+  padding: clamp(0.95rem, 2.4vw, 1.55rem);
+  border: 1px solid var(--journal-rule);
+  border-radius: 0.45rem;
+  background: #fffdf7;
+}
+
+.journal-recall {
+  border-top: 3px solid #ae935d;
+  background: #fbf7ea;
+}
+
+.journal-recall h2 {
+  color: #715a2c;
+}
+
+.insight-subject {
+  margin: 0.75rem 0 1.05rem;
+  color: var(--journal-ink);
+  font-size: 1.06rem;
+  font-weight: 650;
+  line-height: 1.65;
+}
+
+.insight-description {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.insight-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.recall-marks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.3rem, 1.4vw, 0.9rem);
+  max-width: 26rem;
+  padding-block: 0.7rem;
+  border-block: 1px solid #d8cfb9;
+  color: #766948;
+}
+
+.recall-marks time {
+  display: block;
+  color: #69604c;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.recall-marks strong {
+  color: #5c6052;
+  font: 650 1.23rem/1.5 var(--journal-serif);
+}
+
+.recall-marks > div:last-child strong {
+  color: var(--journal-ink);
+}
+
+.insight-link,
+.stamp-week-bar button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  color: var(--journal-ink);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.insight-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.recall-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.insight-pages button:disabled,
+.stamp-week-bar button:disabled {
+  opacity: 0.36;
+}
+.stamp-week-bar button:not(:disabled):hover {
+  background: #edf0e5;
+}
+
+.stamp-week-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.3rem;
+  margin-block: 0.25rem 0.7rem;
+}
+
+.stamp-week-bar p,
+.insight-note {
+  margin: 0;
+  color: #546257;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.stamp-week-bar nav {
+  display: flex;
+  align-items: center;
+}
+.stamp-week-bar button {
+  min-width: 2.5rem;
+  border-radius: 0.28rem;
+}
+.stamp-week-bar .back-to-week {
+  padding-inline: 0.3rem;
+}
+
+.stamp-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0.7rem 0;
+  border-block: 1px solid var(--journal-rule);
+  list-style: none;
+  text-align: center;
+}
+
+.stamp-weekday {
+  display: block;
+  color: #5b665c;
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.stamp-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 0.25rem;
+  font-family: Georgia, var(--journal-serif);
+  font-size: clamp(0.95rem, 2.5vw, 1.12rem);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.stamp-cell[aria-current="date"] {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.stamp-cell[aria-expanded="true"],
+button.stamp-cell:hover {
+  background: #e7edde;
+}
+.stamp-empty {
+  color: #687066;
+}
+
+.stamp-imprint {
+  display: grid;
+  place-items: center;
+  width: min(2.05rem, 93%);
+  aspect-ratio: 1;
+  border: 3px double #43634b;
+  border-radius: 50%;
+  color: #254c3b;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-5deg);
+}
+
+.stamp-details {
+  margin-top: 0.95rem;
+}
+.stamp-details h3,
+.insight-pages {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--journal-ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.stamp-details h3 span,
+.insight-pages span {
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+.journal-insights .insight-note {
+  margin-top: 0.65rem;
+}
+
+.insight-event-list {
+  margin: 0.3rem 0;
+  padding: 0;
+  list-style: none;
+}
+.insight-event-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.8rem;
+  padding-block: 0.56rem;
+  border-bottom: 1px solid var(--journal-rule);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.insight-grade {
+  color: var(--journal-ink);
+  font-weight: 650;
+}
+
+@media (min-width: 52rem) {
+  .journal-insights:has(.journal-recall) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .journal-postmarks:only-child {
+    max-width: 41rem;
+    width: 100%;
+  }
+}

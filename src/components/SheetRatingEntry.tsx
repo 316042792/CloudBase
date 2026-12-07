@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
-import { readSheetRatings, saveSheetRating } from "../services/reviewRatings";
+import {
+  gradeNames,
+  readSheetRatings,
+  saveSheetRating,
+} from "../services/reviewRatings";
 import type {
   ReviewGrade,
   SavedRating,
@@ -9,7 +13,6 @@ import type {
 import type { ReviewSheetLine } from "../services/reviewSheets";
 
 const grades = [1, 2, 3, 4] as const;
-const gradeNames = { 1: "忘记", 2: "困难", 3: "良好", 4: "轻松" } as const;
 const beijingTime = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
   dateStyle: "short",
