@@ -1,13 +1,19 @@
 import { useEffect, useState } from "react";
 import { listReviewItems } from "../services/reviewItems";
-import type { ReviewItem } from "../services/reviewItems";
+import type { ReviewItemProgress } from "../services/reviewItems";
 
 type ListState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; items: ReviewItem[]; hasMore: boolean };
+  | { status: "ready"; items: ReviewItemProgress[]; hasMore: boolean };
 
-export default function ReviewItemList({ ownerId }: { ownerId: string }) {
+export default function ReviewItemList({
+  ownerId,
+  active,
+}: {
+  ownerId: string;
+  active: boolean;
+}) {
   const [page, setPage] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [list, setList] = useState<ListState>({ status: "loading" });
@@ -21,14 +27,15 @@ export default function ReviewItemList({ ownerId }: { ownerId: string }) {
   }, []);
 
   useEffect(() => {
-    let active = true;
+    if (!active) return;
+    let current = true;
     setList({ status: "loading" });
     listReviewItems(ownerId, page).then(
       ({ items, hasMore }) => {
-        if (active) setList({ status: "ready", items, hasMore });
+        if (current) setList({ status: "ready", items, hasMore });
       },
       (cause: unknown) => {
-        if (active)
+        if (current)
           setList({
             status: "error",
             message:
@@ -39,9 +46,9 @@ export default function ReviewItemList({ ownerId }: { ownerId: string }) {
       },
     );
     return () => {
-      active = false;
+      current = false;
     };
-  }, [ownerId, page, refresh]);
+  }, [ownerId, active, page, refresh]);
 
   return (
     <section className="archive-list" aria-labelledby="items-heading">
@@ -75,7 +82,8 @@ export default function ReviewItemList({ ownerId }: { ownerId: string }) {
                 <li key={item.id}>
                   <p>{item.description}</p>
                   <div>
-                    下次复习 <time dateTime={item.dueOn}>{item.dueOn}</time>
+                    已复习 {item.reviewCount} 次 · 下次复习{" "}
+                    <time dateTime={item.dueOn}>{item.dueOn}</time>
                   </div>
                 </li>
               ))}

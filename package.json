@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "test:schedule": "node --test tests/review-schedule.test.mjs",
     "test:pdf": "node --test tests/review-pdf-layout.test.mjs",
+    "test:ratings": "node --test tests/review-ratings.test.mjs tests/review-ratings-db.test.mjs",
     "lint": "eslint src/ --fix",
     "preview": "vite preview",
     "format": "prettier --write src"
@@ -24,6 +25,7 @@
     "ts-fsrs": "5.4.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@eslint/js": "^9.39.1",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",

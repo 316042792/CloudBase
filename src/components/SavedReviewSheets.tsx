@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { listReviewSheets, readReviewSheet } from "../services/reviewSheets";
 import type { ReviewSheet, ReviewSheetLine } from "../services/reviewSheets";
 import SheetPdfExport from "./SheetPdfExport";
+import SheetRatingEntry from "./SheetRatingEntry";
 
 const beijingTime = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
@@ -173,6 +174,7 @@ export function OriginalSheet({
   });
   const [refresh, setRefresh] = useState(0);
   const [group, setGroup] = useState(0);
+  const [recording, setRecording] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -204,6 +206,10 @@ export function OriginalSheet({
   const start = group * linesPerGroup;
   const total = lines.status === "ready" ? lines.data.length : 0;
   const end = Math.min(start + linesPerGroup, total);
+  const groupLines = useMemo(
+    () => (lines.status === "ready" ? lines.data.slice(start, end) : []),
+    [lines, start, end],
+  );
   return (
     <section className="sheet-original" aria-labelledby="original-heading">
       <div className="sheet-history-row">
@@ -255,11 +261,21 @@ export function OriginalSheet({
       {lines.status === "ready" && (
         <>
           {total > 0 && (
-            <SheetPdfExport
-              ownerId={ownerId}
-              sheet={summary}
-              lines={lines.data}
-            />
+            <>
+              <SheetPdfExport
+                ownerId={ownerId}
+                sheet={summary}
+                lines={lines.data}
+              />
+              <button
+                type="button"
+                className="list-button rating-toggle"
+                aria-expanded={recording}
+                onClick={() => setRecording(!recording)}
+              >
+                {recording ? "收起评分回录" : "回录纸上评分"}
+              </button>
+            </>
           )}
           {total > linesPerGroup ? (
             <nav className="list-pagination" aria-label="原单题号范围">
@@ -286,13 +302,21 @@ export function OriginalSheet({
           ) : (
             <p className="list-note">共 {total} 项</p>
           )}
-          <ol className="item-list sheet-lines" start={start + 1}>
-            {lines.data.slice(start, end).map((line) => (
-              <li key={line.itemId} value={line.position}>
-                <p>{line.description}</p>
-              </li>
-            ))}
-          </ol>
+          {recording ? (
+            <SheetRatingEntry
+              ownerId={ownerId}
+              sheet={summary}
+              lines={groupLines}
+            />
+          ) : (
+            <ol className="item-list sheet-lines" start={start + 1}>
+              {groupLines.map((line) => (
+                <li key={line.itemId} value={line.position}>
+                  <p>{line.description}</p>
+                </li>
+              ))}
+            </ol>
+          )}
         </>
       )}
     </section>

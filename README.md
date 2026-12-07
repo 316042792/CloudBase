@@ -2,7 +2,7 @@
 
 妈妈和妹妹共用家庭账号，项目发起人用独立账号做手机测试。网站使用 CloudBase 用户名密码登录，由 PostgreSQL 根据当前用户身份返回档案并限制数据访问。[需求规格](specs/gaokao-review/requirements.md) · [实施计划](specs/gaokao-review/tasks.md)
 
-手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。在“记忆项”录入知识点或逐行录入英语词表，新项从北京时间次日开始复习。打开“复习单”，选择今天、明天或指定日期后生成。新单及“历史复习单”中的原单都可以逐页导出 PDF。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=matrix-009)
+手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。在“记忆项”录入知识点或逐行录入英语词表，新项从北京时间次日开始复习。在“复习单”按日期生成并导出逐页 PDF。早读后从“历史复习单”打开纸上单号对应的原单，点“回录纸上评分”。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=date-011)
 
 
 [![Powered by CloudBase](https://7463-tcb-advanced-a656fc-1257967285.tcb.qcloud.la/mcp/powered-by-cloudbase-badge.svg)](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit)  
@@ -224,7 +224,7 @@ const ComponentWithNavigation = () => {
 - `review_items` 保存描述、当前排程和版本。普通用户可新增和编辑本人条目的描述。所有者由当前会话确定，首次应复习日默认为北京时间次日。
 - 录入页通过 `save_review_items` 一次保存一组描述。回执丢失后在同一页面重试会沿用原编号，已保存的项只保留一份。
 - `generate_review_sheet` 在一次事务中，把该档案截至目标日到期的全部记忆项写入 `review_sheets` 和 `review_sheet_items`。原题号按应复习日、记忆项 ID 升序确定。已有单号重试会返回同一份原单，目标日没有到期项时不留下空单。普通账号可以读取自己的原单，明细由数据库生成。[生成复习单的迁移](cloudbase/migrations/20261205084114_generate_review_sheet.sql)
-- `review_events` 保存四档评分、实际复习时间和首次录入时间，同一项每个早读日期只计一次。生成或重开原单不会写入评分。评分回录在步骤 6 接入。
+- `review_events` 保存四档评分、用于排程的复习时刻和首次录入时间。新评分的复习时刻统一为所选日期的北京时间 07:30，首次录入时间取数据库写入时刻。更正旧评分时沿用原记录的精确时刻。同一项每个北京时间早读日期只计一次。`save_sheet_rating` 在一个事务内保存评分与排程。[评分回录迁移](cloudbase/migrations/20261205094259_record_sheet_ratings.sql) · [按日期回录迁移](cloudbase/migrations/20261207004822_date_only_review_ratings.sql)
 
 ### 早读排程
 
@@ -239,6 +239,14 @@ const ComponentWithNavigation = () => {
 打印选择原尺寸（100%），先打正面，沿长边手动翻纸后再打对应背面。奇数页左侧和偶数页右侧均留白 30 毫米。[四页试打印样本](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/index.html?v=matrix-009)
 
 首次导出将每题的起止页保存到原单，后续重打按这份原单的版式版本核对分页。浏览器在导出时加载固定字库，生成当前页时嵌入所用字形。遇到缺字会提示具体题号和字符。[分页迁移](cloudbase/migrations/20261205085216_freeze_sheet_layout.sql) · [字体许可证](public/licenses/NotoSansSC-OFL.txt)
+
+### 纸单评分回录
+
+1. 核对纸上的单号，打开对应原单，点“回录纸上评分”。日期默认取纸单日期，可选择北京时间的今天或过去的日期。当天任意时刻都能录，补记时选实际早读的那一天。
+2. 按原题号点选“忘记、困难、良好、轻松”中的一档。每题单独保存，纸上空白的题可留到下次。保存后可查看复习日期、首次录入时间和下次复习日。回到“记忆项”可看到累计复习次数。
+3. 改分时点该题的“更正评分”，再选正确的一档。系统保留原时间和后续评分，用完整历史重算这一项。如果手机和平板录入不同分数，两端可核对已保存的结果。遇到“本次保存待确认”，可点原题的“重试保存”。
+
+运行 `npm run test:ratings` 可验证补记与更正、重复提交、并发冲突、档案权限和事务回滚。
 
 ## 贡献指南
 

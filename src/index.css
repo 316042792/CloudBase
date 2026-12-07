@@ -473,6 +473,32 @@
   font: inherit;
 }
 
+.rating-toggle {
+  margin-bottom: 0.8rem;
+}
+
+.rating-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.rating-options button {
+  min-width: 3.2rem;
+  padding-inline: 0.45rem;
+}
+
+.rating-record {
+  color: #526258;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-edit {
+  margin-top: 0.4rem;
+}
+
 @media (min-width: 46rem) {
   .archive-content {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

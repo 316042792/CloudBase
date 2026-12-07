@@ -69,7 +69,7 @@ function HomePage({ profile, busy, error, onLogout }: HomePageProps) {
             disabled={busy}
             onSaved={() => setListVersion((v) => v + 1)}
           />
-          <ReviewItemList key={listVersion} ownerId={profile.id} />
+          <ReviewItemList key={listVersion} ownerId={profile.id} active={area === "items"} />
         </div>
       </div>
       {visitedSheets && (
