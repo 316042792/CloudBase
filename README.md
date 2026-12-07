@@ -2,7 +2,16 @@
 
 妈妈和妹妹共用家庭账号，项目发起人用独立账号做手机测试。网站使用 CloudBase 用户名密码登录，由 PostgreSQL 根据当前用户身份返回档案并限制数据访问。[需求规格](specs/gaokao-review/requirements.md) · [实施计划](specs/gaokao-review/tasks.md)
 
-手机测试使用上海环境 `gaokao-jiayou-d6gnktcxp379ce3ca` 的独立服务 `gaokao-preview`。在“记忆项”录入知识点或逐行录入英语词表，新项从北京时间次日开始复习。在“复习单”按日期生成并导出逐页 PDF。早读后从“历史复习单”打开纸上单号对应的原单，点“回录纸上评分”。[打开手机测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=date-011)
+| 用途 | 登录账号 | 网站 |
+| --- | --- | --- |
+| 妈妈和妹妹日常使用 | `gaokao_family` | [家庭正式入口](https://gaokao-review-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/) |
+| 项目发起人手机测试 | `gaokao_test` | [独立测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=date-011) |
+
+家庭正式入口可直接收藏。后续版本发布到同一服务后，继续使用这个网址登录即可。
+
+**晚上备单。** 在“记忆项”录入描述或每行一个英语词，打开“复习单”选择明天。新单包含截至明天到期的所有待复习项。点“导出逐页 PDF”，按 A4 原尺寸打印。第一次使用打印机时，可先用两张纸核对正背面的装订边。[四页试打印样本](https://gaokao-review-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/index.html)
+
+**早读后回录。** 按纸上单号从“历史复习单”打开原单，点“回录纸上评分”，选择实际早读日期并按原题号录入。纸上空白的题可以留空。另一台设备用家庭账号重新打开原单即可核对评分。
 
 
 [![Powered by CloudBase](https://7463-tcb-advanced-a656fc-1257967285.tcb.qcloud.la/mcp/powered-by-cloudbase-badge.svg)](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit)  
@@ -53,7 +62,7 @@ npm install
 ### 配置云开发环境
 
 1. 将 `.env.example` 复制为 `.env.local`，填写目标环境的 `VITE_ENV_ID` 和 Web 端公开密钥 `VITE_PUBLISHABLE_KEY`。
-2. 对新环境，先按文件名的时间顺序将[数据库迁移](cloudbase/migrations/)应用到 PostgreSQL，再由管理端用身份认证系统中的真实 UID 建立两条档案绑定。向 `public.review_profiles(owner_id, kind)` 写入家庭 UID 与 `family`、测试 UID 与 `test` 的对应关系。当前测试环境已完成绑定。
+2. 对新环境，先按文件名的时间顺序将[数据库迁移](cloudbase/migrations/)应用到 PostgreSQL，再由管理端用身份认证系统中的真实 UID 建立两条档案绑定。向 `public.review_profiles(owner_id, kind)` 写入家庭 UID 与 `family`、测试 UID 与 `test` 的对应关系。正式入口与测试入口使用同一上海环境，数据按登录账号隔离。该环境已完成绑定。
 3. 在该环境中启用用户名密码登录，并核对访问网站所用的安全域名。修改上述变量后，重新启动 Vite 或重新构建。账号密码仅在登录页面输入。
 
 ### 本地开发
@@ -70,12 +79,13 @@ npm run build
 
 ## 部署指南
 
-### 部署到云开发静态网站托管
+### 发布正式站和测试站
 
-1. 构建项目：`npm run build`
-2. 登录腾讯云开发控制台
-3. 进入您的环境 -> 静态网站托管
-4. 上传 `dist` 目录中的文件
+两个站点都是 CloudBase Web 应用，目标环境为 `gaokao-jiayou-d6gnktcxp379ce3ca`（上海）。首个正式版本为 `gaokao-review-001`，发布自提交 `367e475`。
+
+1. 用目标环境的公开配置运行 `npm run build`，将 `dist` 中的静态文件复制到独立的上传目录。
+2. 通过 CloudBase MCP 的 `manageApps(action="deployApp")` 发布静态产物。测试站使用服务名 `gaokao-preview` 和路径 `/gaokao-preview`。测试通过后，将同一构建发布到正式服务 `gaokao-review` 和路径 `/gaokao-review`。后续发布沿用对应的服务名和路径。
+3. 用返回的构建编号查询 `queryApps(action="getAppVersion")`。发布成功后，用带版本查询参数的 HTTPS 地址复验登录、原单回录和逐页 PDF。
 
 ## 目录结构
 
@@ -236,7 +246,7 @@ const ComponentWithNavigation = () => {
 
 新单和首次导出的历史单采用 B「速勾版」。描述在左，右侧四列依次是忘记、困难、良好、轻松，每项只勾一个 4.5 毫米方框。跨页长题在最后一段旁评分。已经按初版导出过的原单沿用原版式。想用新版复习同一日期的内容，可以按该日当前到期情况另建一单。[版式迁移](cloudbase/migrations/20261205092237_use_matrix_sheet_layout.sql)
 
-打印选择原尺寸（100%），先打正面，沿长边手动翻纸后再打对应背面。奇数页左侧和偶数页右侧均留白 30 毫米。[四页试打印样本](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/index.html?v=matrix-009)
+打印选择原尺寸（100%），先打正面，沿长边手动翻纸后再打对应背面。奇数页左侧和偶数页右侧均留白 30 毫米。[四页试打印样本](https://gaokao-review-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/index.html)
 
 首次导出将每题的起止页保存到原单，后续重打按这份原单的版式版本核对分页。浏览器在导出时加载固定字库，生成当前页时嵌入所用字形。遇到缺字会提示具体题号和字符。[分页迁移](cloudbase/migrations/20261205085216_freeze_sheet_layout.sql) · [字体许可证](public/licenses/NotoSansSC-OFL.txt)
 
