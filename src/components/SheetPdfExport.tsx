@@ -2,8 +2,14 @@ import { useEffect, useState } from "react";
 import type { prepareReviewPdf } from "../pdf/reviewPdf";
 import type { ReviewSheet, ReviewSheetLine } from "../services/reviewSheets";
 import { getSheetLayout, saveSheetLayout } from "../services/sheetLayout";
+import type { SheetLayoutVersion } from "../services/sheetLayout";
 
 type PreparedPdf = Awaited<ReturnType<typeof prepareReviewPdf>>;
+const layoutNames: Record<SheetLayoutVersion, string> = {
+  1: "初版原单",
+  2: "速勾版",
+  3: "黑白紧凑版",
+};
 type Result<T> =
   | { status: "loading" }
   | { status: "error"; message: string }
@@ -20,7 +26,7 @@ function PdfDownloads({
 }: {
   sheet: ReviewSheet;
   pdf: PreparedPdf;
-  version: number;
+  version: SheetLayoutVersion;
 }) {
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
@@ -62,11 +68,10 @@ function PdfDownloads({
   return (
     <>
       <p className="list-note">
-        {version === 1 ? "初版原单" : "速勾版"} · A4
-        原尺寸（100%），沿长边手动翻纸。
+        {layoutNames[version]} · A4 原尺寸（100%），沿长边手动翻纸。
       </p>
-      {version === 1 && (
-        <p className="list-note">如需速勾版，可按同一日期生成一份新单。</p>
+      {version < 3 && (
+        <p className="list-note">如需黑白紧凑版，可按同一日期生成一份新单。</p>
       )}
       <div className="pdf-page-controls">
         <label htmlFor="pdf-page-number">PDF 页码</label>
@@ -139,7 +144,7 @@ export default function SheetPdfExport({
   const [attempt, setAttempt] = useState(0);
   const [prepared, setPrepared] = useState<Result<{
     pdf: PreparedPdf;
-    version: number;
+    version: SheetLayoutVersion;
   }> | null>(null);
 
   useEffect(() => {

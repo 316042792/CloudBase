@@ -102,7 +102,7 @@ export function paginate(
   }
   for (const [index, line] of lines.entries()) {
     if (line.position !== index + 1 || !line.description.trim()) {
-      throw new Error("原单题号或内容不完整，请重新打开原单。");
+      throw new Error("原单序号或内容不完整，请重新打开原单。");
     }
     let rows: string[];
     try {

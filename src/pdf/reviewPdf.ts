@@ -6,6 +6,8 @@ import { mm, paginate, paper } from "./pageLayout";
 import type { PrintBlock, PrintLine } from "./pageLayout";
 import { matrix, paginateMatrix } from "./matrixLayout";
 import { drawMatrixPage } from "./matrixPage";
+import { compact, paginateCompact } from "./compactLayout";
+import { drawCompactPage } from "./compactPage";
 import fontUrl from "./fonts/NotoSansSC-Regular-v1.ttf.gz?url";
 
 interface SheetHeading {
@@ -190,17 +192,45 @@ function prepareMatrixLayout(
   };
 }
 
+function prepareCompactLayout(
+  sheet: SheetHeading,
+  lines: readonly PrintLine[],
+  measure: (text: string) => number,
+) {
+  const { pages, ranges, copyLeft } = paginateCompact(lines, measure);
+  return {
+    pageCount: pages.length,
+    ranges,
+    drawPage(page: PDFPage, font: PDFFont, pageNumber: number) {
+      drawCompactPage(
+        page,
+        font,
+        sheet,
+        pages[pageNumber - 1],
+        copyLeft,
+        lines.length,
+        pageNumber,
+        pages.length,
+      );
+    },
+  };
+}
+
 export async function prepareReviewPdf(
   sheet: SheetHeading,
   lines: readonly PrintLine[],
   layoutVersion: number,
 ) {
-  if (layoutVersion !== 1 && layoutVersion !== 2)
+  if (layoutVersion !== 1 && layoutVersion !== 2 && layoutVersion !== 3)
     throw new Error("当前网站不支持这份原单的打印版式。");
   if (lines.length === 0) throw new Error("原单没有可导出的记忆项。");
   const { bytes, face } = await getTypeface();
   const advances = new Map<number, number>();
-  const fontSize = layoutVersion === 1 ? paper.fontSize : matrix.fontSize;
+  const fontSize = {
+    1: paper.fontSize,
+    2: matrix.fontSize,
+    3: compact.fontSize,
+  }[layoutVersion];
   function measure(text: string) {
     let total = 0;
     for (const char of text) {
@@ -221,10 +251,12 @@ export async function prepareReviewPdf(
     }
     return total;
   }
-  const layout =
-    layoutVersion === 1
-      ? prepareLegacyLayout(sheet, lines, measure)
-      : prepareMatrixLayout(sheet, lines, measure);
+  const prepare = {
+    1: prepareLegacyLayout,
+    2: prepareMatrixLayout,
+    3: prepareCompactLayout,
+  }[layoutVersion];
+  const layout = prepare(sheet, lines, measure);
   return {
     pageCount: layout.pageCount,
     ranges: layout.ranges,
@@ -243,7 +275,7 @@ export async function prepareReviewPdf(
         customName: "NotoSansSC-Regular",
       });
       doc.setTitle(`${sheet.targetDate} 早读复习单 · 第 ${pageNumber} 页`);
-      doc.setSubject(`单号 ${sheet.id}`);
+      if (layoutVersion < 3) doc.setSubject(`单号 ${sheet.id}`);
       doc.setLanguage("zh-CN");
       const page = doc.addPage([paper.width, paper.height]);
       layout.drawPage(page, font, pageNumber);

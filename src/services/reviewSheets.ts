@@ -111,7 +111,7 @@ export async function readReviewSheet(
     throw new Error("此复习单不存在，或当前账号无权查看。");
   const sheet = parseSheet(header.data[0]);
   const lines: ReviewSheetLine[] = [];
-  // 以最后一个原题号为游标，直到空页。即使服务端采用较小的返回上限也能取全。
+  // 以最后一个序号为游标，直到空页。即使服务端采用较小的返回上限也能取全。
   for (;;) {
     const { data, error } = await db
       .from("review_sheet_items")
@@ -135,7 +135,7 @@ export async function readReviewSheet(
         !("description_snapshot" in row) ||
         typeof row.description_snapshot !== "string"
       ) {
-        throw new Error("原单题号或内容不完整，请重新读取。");
+        throw new Error("原单序号或内容不完整，请重新读取。");
       }
       lines.push({
         itemId: row.item_id,

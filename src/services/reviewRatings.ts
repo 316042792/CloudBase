@@ -123,7 +123,7 @@ export async function readSheetRatings(
       typeof row.itemId !== "string" ||
       !day(row.dueOn)
     ) {
-      throw new Error("收到的评分与原题号不符，请重新打开原单。");
+      throw new Error("收到的评分与原单序号不符，请重新打开原单。");
     }
     return {
       position: row.position,
@@ -132,7 +132,7 @@ export async function readSheetRatings(
       event: row.event === null ? null : parseEvent(row.event, row.itemId),
     };
   });
-  if (requested.size) throw new Error("未收到全部所选题号的评分，请重试。");
+  if (requested.size) throw new Error("未收到全部所选序号的评分，请重试。");
   return rows;
 }
 

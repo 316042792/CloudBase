@@ -80,7 +80,7 @@ function RatingItem({
 
   return (
     <li value={line.position}>
-      <fieldset aria-label={`第 ${line.position} 题`} aria-busy={busy}>
+      <fieldset aria-label={`序号 ${line.position}`} aria-busy={busy}>
         <p>{line.description}</p>
         <p className="list-note" role="status">
           {busy
@@ -210,7 +210,7 @@ function RatingGroup({
               row.itemId !== lines[i].itemId,
           )
         ) {
-          throw new Error("评分与原单题号不符，请重新读取。");
+          throw new Error("评分与原单序号不符，请重新读取。");
         }
         if (current) setRead({ status: "ready", rows });
       } catch (cause) {
@@ -289,7 +289,9 @@ export default function SheetRatingEntry({
         />
       </div>
       <p className="list-note">
-        按纸面题号录回，点选一档即保存。纸上空白的题可以跳过。
+        按纸面日期、序号和描述核对原单。新版纸面省去单号，同日有多份时，可用 PDF
+        文件名末尾的 8 位字符核对网页单号的前 8 位。
+        点选一档即保存，纸上留白的项可以跳过。
       </p>
       {day ? (
         <RatingGroup

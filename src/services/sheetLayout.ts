@@ -1,5 +1,7 @@
 import { configuredApp } from "../utils/cloudbase";
 
+export type SheetLayoutVersion = 1 | 2 | 3;
+
 export interface SheetPageRange {
   position: number;
   firstPage: number;
@@ -13,7 +15,7 @@ function isPageNumber(value: unknown): value is number {
 export async function getSheetLayout(
   ownerId: string,
   sheetId: string,
-): Promise<{ version: number; ranges: SheetPageRange[] | null }> {
+): Promise<{ version: SheetLayoutVersion; ranges: SheetPageRange[] | null }> {
   const { data, error }: { data: unknown; error: unknown } =
     await configuredApp().rdb().rpc("get_sheet_layout", {
       p_owner_id: ownerId,
@@ -27,6 +29,9 @@ export async function getSheetLayout(
     !isPageNumber(data.version)
   ) {
     throw new Error("无法读取这份复习单的版式，请重新打开原单。");
+  }
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3) {
+    throw new Error("这份原单使用了更新的打印版式，请刷新网页后重试。");
   }
   if (!("ranges" in data)) throw new Error("缺少原单的分页信息，请重新读取。");
   if (data.ranges === null) return { version: data.version, ranges: null };
@@ -49,7 +54,7 @@ export async function getSheetLayout(
       row.firstPage < previousLast ||
       row.firstPage > previousLast + 1
     ) {
-      throw new Error("原单的题号和页码不连续，请重新读取。");
+      throw new Error("原单的序号和页码不连续，请重新读取。");
     }
     ranges.push({
       position: ranges.length + 1,
@@ -64,7 +69,7 @@ export async function getSheetLayout(
 export async function saveSheetLayout(
   ownerId: string,
   sheetId: string,
-  version: number,
+  version: SheetLayoutVersion,
   ranges: readonly SheetPageRange[],
 ): Promise<void> {
   const { data, error } = await configuredApp().rdb().rpc("save_sheet_layout", {

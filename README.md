@@ -5,13 +5,13 @@
 | 用途 | 登录账号 | 网站 |
 | --- | --- | --- |
 | 妈妈和妹妹日常使用 | `gaokao_family` | [家庭正式入口](https://gaokao-review-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/) |
-| 项目发起人手机测试 | `gaokao_test` | [独立测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/?v=date-011) |
+| 项目发起人手机测试 | `gaokao_test` | [独立测试入口](https://gaokao-preview-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/) |
 
 家庭正式入口可直接收藏。后续版本发布到同一服务后，继续使用这个网址登录即可。
 
-**晚上备单。** 在“记忆项”录入描述或每行一个英语词，打开“复习单”选择明天。新单包含截至明天到期的所有待复习项。点“导出逐页 PDF”，按 A4 原尺寸打印。第一次使用打印机时，可先用两张纸核对正背面的装订边。[四页试打印样本](https://gaokao-review-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/index.html)
+**晚上备单。** 在“记忆项”录入描述或每行一个英语词，打开“复习单”选择明天。新单包含截至明天到期的所有待复习项。点“导出逐页 PDF”，按 A4 原尺寸打印。使用单面打印机时，先打正面，再沿长边手动翻纸打对应背面。第一次可以先试两张纸，检查页序和朝向。[四页试打印样本](https://gaokao-review-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/index.html?v=3)
 
-**早读后回录。** 按纸上单号从“历史复习单”打开原单，点“回录纸上评分”，选择实际早读日期并按原题号录入。纸上空白的题可以留空。另一台设备用家庭账号重新打开原单即可核对评分。
+**早读后回录。** 从“历史复习单”打开对应原单，点“回录纸上评分”，选择实际早读日期，按纸面顺序核对描述并录入。同日有多份单时，可用导出文件名的短单号核对。纸上空白的项可以留空。另一台设备用家庭账号重新打开原单即可核对评分。
 
 
 [![Powered by CloudBase](https://7463-tcb-advanced-a656fc-1257967285.tcb.qcloud.la/mcp/powered-by-cloudbase-badge.svg)](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit)  
@@ -242,18 +242,18 @@ const ComponentWithNavigation = () => {
 
 ### 逐页打印
 
-进入原单后点“导出逐页 PDF”，选择页码，再打开或下载这一页。每份文件是一页 210 × 297 毫米的竖向 A4，文件名以复习日期开头，接着是页序、正背面和可区分同日复习单的短单号。纸面保留完整单号、原题号和四档空白评价框。
+在原单中点“导出逐页 PDF”，选择页码后打开或下载。每个文件恰好一页竖向 A4（210 × 297 毫米）。文件名包含复习日期、页序、正背面和短单号。打印选“实际大小”（100%），奇数页为正面，偶数页为背面，沿长边手动翻纸。[四页试打印样本](https://gaokao-review-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/index.html?v=3)
 
-新单和首次导出的历史单采用 B「速勾版」。描述在左，右侧四列依次是忘记、困难、良好、轻松，每项只勾一个 4.5 毫米方框。跨页长题在最后一段旁评分。已经按初版导出过的原单沿用原版式。想用新版复习同一日期的内容，可以按该日当前到期情况另建一单。[版式迁移](cloudbase/migrations/20261205092237_use_matrix_sheet_layout.sql)
+新单和尚未定页的历史单采用紧凑版。正背左右各留 12 毫米。页眉左侧是“早读复习单”，右侧并排显示日期和全单项数。黑白表格按“序号、回忆内容、1 忘记、2 困难、3 良好、4 轻松”排列。单行条目高 10.5 毫米，每档有一个 5.1 毫米方框，页脚显示页码和正背面。
 
-打印选择原尺寸（100%），先打正面，沿长边手动翻纸后再打对应背面。奇数页左侧和偶数页右侧均留白 30 毫米。[四页试打印样本](https://gaokao-review-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/index.html)
+描述按嵌入字体的实际字宽填入 107.1 毫米的内容栏，保留录入时的手动换行。自动折行时兼顾中文标点和英文单词，超过整栏宽度的长词才拆开。描述跨页时仅在最后一段旁印一次评分框。样本第 11 项的首行排至“与时间轴所”，下一行从“围”开始。[查看样本第 1 页](https://gaokao-review-gaokao-jiayou-d6gnktcxp379ce3ca.webapps.tcloudbase.com/print-check/page-01.pdf?v=3)
 
-首次导出将每题的起止页保存到原单，后续重打按这份原单的版式版本核对分页。浏览器在导出时加载固定字库，生成当前页时嵌入所用字形。遇到缺字会提示具体题号和字符。[分页迁移](cloudbase/migrations/20261205085216_freeze_sheet_layout.sql) · [字体许可证](public/licenses/NotoSansSC-OFL.txt)
+首次导出会保存原单的版式和每项的起止页。已按初版或速勾版定页的历史单，重打时沿用各自的版式和分页，方便对照手里的纸单。浏览器使用固定字库，遇到缺字会提示对应条目和字符。[分页迁移](cloudbase/migrations/20261205085216_freeze_sheet_layout.sql) · [紧凑版迁移](cloudbase/migrations/20261207025351_use_compact_sheet_layout.sql) · [字体许可证](public/licenses/NotoSansSC-OFL.txt)
 
 ### 纸单评分回录
 
-1. 核对纸上的单号，打开对应原单，点“回录纸上评分”。日期默认取纸单日期，可选择北京时间的今天或过去的日期。当天任意时刻都能录，补记时选实际早读的那一天。
-2. 按原题号点选“忘记、困难、良好、轻松”中的一档。每题单独保存，纸上空白的题可留到下次。保存后可查看复习日期、首次录入时间和下次复习日。回到“记忆项”可看到累计复习次数。
+1. 按纸单日期打开对应原单，点“回录纸上评分”。同日有多份单时，可核对导出文件名的短单号和纸上的条目描述。复习日期默认为纸单日期，可选择北京时间的今天或过去的日期。当天任意时刻都能录，补记时选实际早读的那一天。
+2. 按序号核对描述，点选“忘记、困难、良好、轻松”中的一档。每项单独保存，纸上空白的项可留到下次。保存后可查看复习日期、首次录入时间和下次复习日。回到“记忆项”可看到累计复习次数。
 3. 改分时点该题的“更正评分”，再选正确的一档。系统保留原时间和后续评分，用完整历史重算这一项。如果手机和平板录入不同分数，两端可核对已保存的结果。遇到“本次保存待确认”，可点原题的“重试保存”。
 
 运行 `npm run test:ratings` 可验证补记与更正、重复提交、并发冲突、档案权限和事务回滚。

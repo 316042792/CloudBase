@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test:schedule": "node --test tests/review-schedule.test.mjs",
-    "test:pdf": "node --test tests/review-pdf-layout.test.mjs",
+    "test:pdf": "node --test tests/review-pdf-layout.test.mjs tests/review-sheet-migration.test.mjs",
     "test:ratings": "node --test tests/review-ratings.test.mjs tests/review-ratings-db.test.mjs",
     "lint": "eslint src/ --fix",
     "preview": "vite preview",

@@ -1,5 +1,7 @@
 import { mm, wrap } from "./pageLayout.ts";
-import type { PageRange, PrintLine } from "./pageLayout.ts";
+import type { PrintLine } from "./pageLayout.ts";
+import { paginateTableRows } from "./tableRows.ts";
+export type { TableRow as MatrixRow } from "./tableRows.ts";
 
 // 版式 2 的几何尺寸以毫米表示，纵坐标从纸张顶端起算。字体字号和测宽使用 PDF 点。
 export const matrix = {
@@ -17,20 +19,8 @@ export const matrix = {
   fontSize: 12.1,
 } as const;
 
-export interface MatrixRow {
-  position: number;
-  continued: boolean;
-  rows: string[];
-  top: number;
-  height: number;
-  rated: boolean;
-}
-
 type Measure = (text: string) => number;
-const fullHeight = matrix.bodyBottom - matrix.bodyTop;
 const hanging = mm(4) - 0.15;
-const rowHeight = (count: number) =>
-  Math.max(matrix.minRow, matrix.padding + count * matrix.leading);
 
 const words =
   typeof Intl.Segmenter === "function"
@@ -104,65 +94,10 @@ export function paginateMatrix(lines: readonly PrintLine[], measure: Measure) {
     (Math.max(2, String(lines.length).length) * 11.3 * 0.556) / mm(1);
   const copyOffset = Math.max(17, matrix.numberOffset + numberWidth + 3);
   const width = mm(matrix.scoreOffset - 4 - copyOffset);
-  const pages: MatrixRow[][] = [[]];
-  const ranges: PageRange[] = [];
-  let top: number = matrix.bodyTop;
-
-  function nextPage() {
-    pages.push([]);
-    top = matrix.bodyTop;
-  }
-
-  for (const [index, line] of lines.entries()) {
-    if (line.position !== index + 1 || !line.description.trim()) {
-      throw new Error("原单题号或内容不完整，请重新打开原单。");
-    }
-    let rows: string[];
-    try {
-      rows = wrapDescription(line.description, width, measure);
-    } catch (error) {
-      if (error instanceof Error)
-        throw new Error(`第 ${line.position} 题：${error.message}`, {
-          cause: error,
-        });
-      throw error;
-    }
-    const height = rowHeight(rows.length);
-    if (height <= fullHeight && height > matrix.bodyBottom - top + 1e-8)
-      nextPage();
-
-    let firstPage = 0;
-    let offset = 0;
-    while (offset < rows.length) {
-      const available = matrix.bodyBottom - top;
-      const remaining = rows.length - offset;
-      let count = remaining;
-      if (rowHeight(remaining) > available + 1e-8) {
-        // 跨页至少保留两行组成一段，最后两行随评分框一起落纸。
-        count = Math.min(
-          remaining - 2,
-          Math.floor((available - matrix.padding + 1e-8) / matrix.leading),
-        );
-        if (count < 2 || available + 1e-8 < matrix.minRow) {
-          nextPage();
-          continue;
-        }
-      }
-      const height = rowHeight(count);
-      if (!firstPage) firstPage = pages.length;
-      pages[pages.length - 1].push({
-        position: line.position,
-        continued: offset > 0,
-        rows: rows.slice(offset, offset + count),
-        top,
-        height,
-        rated: count === remaining,
-      });
-      offset += count;
-      top += height;
-      if (offset < rows.length) nextPage();
-    }
-    ranges.push({ position: line.position, firstPage, lastPage: pages.length });
-  }
-  return { pages, ranges, copyOffset };
+  const layout = paginateTableRows(
+    lines,
+    (description) => wrapDescription(description, width, measure),
+    matrix,
+  );
+  return { ...layout, copyOffset };
 }

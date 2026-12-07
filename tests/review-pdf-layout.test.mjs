@@ -10,8 +10,14 @@ import {
   PDFRawStream,
   decodePDFRawStream,
 } from "pdf-lib";
-import { paginate, paper } from "../src/pdf/pageLayout.ts";
+import { mm, paginate, paper } from "../src/pdf/pageLayout.ts";
 import { matrix, paginateMatrix } from "../src/pdf/matrixLayout.ts";
+import {
+  compact,
+  paginateCompact,
+  wrapCompact,
+} from "../src/pdf/compactLayout.ts";
+import { drawCompactPage } from "../src/pdf/compactPage.ts";
 
 const width = 12;
 const measure = (text) => Array.from(text).length;
@@ -227,4 +233,176 @@ test("保留完整英文词、超长连续文本、段落与原题号", () => {
     { position: 1, firstPage: 1, lastPage: 1 },
     { position: 2, firstPage: 1, lastPage: 1 },
   ]);
+});
+
+const speedQuestion =
+  "在速度与时间的图像中，如何根据图线与时间轴所围的面积判断物体的位移？";
+
+async function createPrintDocument() {
+  const bytes = gunzipSync(
+    readFileSync(
+      new URL("../src/pdf/fonts/NotoSansSC-Regular-v1.ttf.gz", import.meta.url),
+    ),
+  );
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const font = await doc.embedFont(bytes, { subset: true });
+  return {
+    doc,
+    font,
+    measureText: (value) => font.widthOfTextAtSize(value, compact.fontSize),
+  };
+}
+
+test("紧凑版第 11 项按嵌入字体的实际正文栏宽换行，最后一个可放下的字留在本行", async () => {
+  const { measureText } = await createPrintDocument();
+  const items = Array.from({ length: 11 }, (_, index) => ({
+    position: index + 1,
+    description: index === 10 ? speedQuestion : "复习",
+  }));
+  const { pages, copyLeft, copyWidth } = paginateCompact(items, measureText);
+  assert.equal(compact.fontSize, 13.5);
+  assert.equal(copyLeft, 26);
+  assert.ok(Math.abs(copyWidth - 107.1) < 1e-7);
+  const row = pages[0].find((entry) => entry.position === 11);
+  const limit = mm(copyWidth);
+  assert.equal(row.rows.length, 2);
+  assert.equal(row.rows.join(""), speedQuestion);
+  const [first, second] = row.rows;
+  assert.ok(measureText(first) <= limit);
+  assert.ok(measureText(second) <= limit);
+  assert.ok(measureText(first + Array.from(second)[0]) > limit, first);
+  assert.equal(pages[0][0].height, 10.5);
+  assert.ok(row.height > pages[0][0].height);
+});
+
+test("紧凑版保留手动分段、整词和中英文标点，只有超宽长词才拆开", async () => {
+  const { measureText } = await createPrintDocument();
+  const limit = measureText("甲乙丙丁");
+  const wrap = (text) => wrapCompact(text, limit, measureText);
+  assert.deepEqual(wrap("方法\r\n步骤\n\n结果\u2028单位\u2029图像"), [
+    "方法",
+    "步骤",
+    "",
+    "结果",
+    "单位",
+    "图像",
+  ]);
+  const mixed = wrap("甲乙丙 retain");
+  assert.ok(mixed.length > 1 && mixed.some((row) => row.includes("retain")));
+  for (const text of [
+    "甲乙丙丁，戊己庚辛。",
+    "甲乙丙（丁戊）己庚",
+    "甲乙丙丁!!戊己",
+    "甲乙丙(rank)丁戊",
+  ]) {
+    const rows = wrap(text);
+    assert.equal(rows.join(""), text);
+    assert.ok(
+      rows.every((line) => measureText(line) <= limit + 1e-7),
+      text,
+    );
+    assert.ok(
+      rows.every(
+        (line) => !/^[，。！）!)]/u.test(line) && !/[（(]$/u.test(line),
+      ),
+      text,
+    );
+  }
+  const word = "pneumonoultramicroscopicsilicovolcanoconiosis";
+  const rows = wrap(word);
+  assert.ok(rows.length > 1);
+  assert.equal(rows.join(""), word);
+  for (const [index, line] of rows.entries()) {
+    assert.ok(measureText(line) <= limit + 1e-7);
+    if (index < rows.length - 1)
+      assert.ok(measureText(line + rows[index + 1][0]) > limit - 1e-7);
+  }
+});
+
+test("紧凑版长题原文跨页并留出页脚空间，只有末段实际绘制四个评分框", async (t) => {
+  const { doc, font, measureText } = await createPrintDocument();
+  const lines = Array.from(
+    { length: 102 },
+    (_, index) => `第 ${index + 1} 行实验记录`,
+  );
+  const { pages, ranges, copyLeft } = paginateCompact(
+    [{ position: 1, description: lines.join("\n") }],
+    measureText,
+  );
+  assert.ok(pages.length >= 3);
+  assert.deepEqual(ranges, [
+    { position: 1, firstPage: 1, lastPage: pages.length },
+  ]);
+  assert.deepEqual(
+    pages.flatMap((rows) => rows.flatMap((row) => row.rows)),
+    lines,
+  );
+
+  for (const [index, rows] of pages.entries()) {
+    const number = index + 1;
+    const page = doc.addPage([paper.width, paper.height]);
+    const rectangles = t.mock.method(page, "drawRectangle");
+    const rules = t.mock.method(page, "drawLine");
+    const texts = t.mock.method(page, "drawText");
+    drawCompactPage(
+      page,
+      font,
+      { targetDate: "2026-12-07" },
+      rows,
+      copyLeft,
+      1,
+      number,
+      pages.length,
+    );
+
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].continued, index > 0);
+    assert.equal(rows[0].rated, number === pages.length);
+    assert.equal(rows[0].top, compact.bodyTop);
+    const bottom = rows[0].top + rows[0].height;
+    assert.ok(bottom <= 279 + 1e-7);
+    const horizontalRules = rules.mock.calls
+      .map(({ arguments: [rule] }) => rule)
+      .filter(({ start, end }) => start.y === end.y);
+    assert.ok(horizontalRules.length >= 3);
+    for (const rule of horizontalRules) {
+      assert.ok(Math.abs(rule.start.x - mm(12)) < 0.02);
+      assert.ok(Math.abs(rule.end.x - (paper.width - mm(12))) < 0.02);
+    }
+    const footerRuleY = Math.min(
+      ...horizontalRules.map(({ start }) => start.y),
+    );
+    assert.ok(Math.abs(footerRuleY - mm(297 - 283)) < 0.02);
+    assert.ok(paper.height - mm(bottom) - footerRuleY >= mm(4) - 1e-7);
+    const boxes = rectangles.mock.calls.map(({ arguments: [rect] }) => rect);
+    assert.equal(boxes.length, number === pages.length ? 4 : 0);
+    const lastLine = texts.mock.calls.find(
+      ({ arguments: [value] }) => value === rows[0].rows.at(-1),
+    ).arguments[1];
+    for (const [i, rect] of boxes.entries()) {
+      assert.ok(Math.abs(rect.width - rect.height) < 0.01);
+      assert.ok(rect.x > mm(133) && rect.x + rect.width < paper.width - mm(12));
+      assert.ok(rect.y <= lastLine.y && lastLine.y <= rect.y + rect.height);
+      if (i) assert.ok(rect.x > boxes[i - 1].x + boxes[i - 1].width);
+    }
+    const strings = texts.mock.calls.map(({ arguments: [value] }) => value);
+    assert.ok(strings.includes("早读复习单") && strings.includes("序号"));
+    const footer = strings.find((s) =>
+      s.includes(number % 2 ? "正面" : "背面"),
+    );
+    assert.match(
+      footer,
+      new RegExp(`第\\s*${number}\\s*/\\s*${pages.length}\\s*页`),
+    );
+    assert.ok(strings.every((s) => !/单号|样稿|试印|速勾版|每项勾选/u.test(s)));
+  }
+  const loaded = await PDFDocument.load(await doc.save());
+  assert.equal(loaded.getPageCount(), pages.length);
+  for (const page of loaded.getPages()) {
+    assert.deepEqual(page.getSize(), {
+      width: paper.width,
+      height: paper.height,
+    });
+  }
 });

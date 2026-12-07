@@ -21,6 +21,7 @@ dist-ssr
 *.tsbuildinfo
 __pycache__/
 *.pyc
+/.playwright-mcp/
 
 # Editor directories and files
 !.vscode/extensions.json

@@ -278,7 +278,7 @@ export function OriginalSheet({
             </>
           )}
           {total > linesPerGroup ? (
-            <nav className="list-pagination" aria-label="原单题号范围">
+            <nav className="list-pagination" aria-label="原单序号范围">
               <button
                 type="button"
                 className="list-button"
@@ -288,7 +288,7 @@ export function OriginalSheet({
                 上一组
               </button>
               <span>
-                第 {start + 1}–{end} 题，共 {total} 项
+                序号 {start + 1}–{end}，共 {total} 项
               </span>
               <button
                 type="button"
