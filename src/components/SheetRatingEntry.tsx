@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import { readSheetRatings, saveSheetRating } from "../services/reviewRatings";
 import type {
   ReviewGrade,
   SavedRating,
   SheetRatingRow,
 } from "../services/reviewRatings";
-import type { ReviewSheet, ReviewSheetLine } from "../services/reviewSheets";
+import type { ReviewSheetLine } from "../services/reviewSheets";
 
 const grades = [1, 2, 3, 4] as const;
 const gradeNames = { 1: "忘记", 2: "困难", 3: "良好", 4: "轻松" } as const;
@@ -26,27 +27,35 @@ type WriteState =
 type ReadState =
   | { status: "loading" }
   | { status: "error"; message: string }
-  | { status: "ready"; rows: SheetRatingRow[] };
+  | { status: "ready"; rows: SheetRatingRow[]; warning?: string };
 
 function RatingItem({
   ownerId,
   sheetId,
   line,
-  initial,
+  row,
   day,
+  focusTarget,
+  onConfirmed,
 }: {
   ownerId: string;
   sheetId: string;
   line: ReviewSheetLine;
-  initial: SheetRatingRow;
+  row: SheetRatingRow;
   day: string;
+  focusTarget: { position: number } | null;
+  onConfirmed: (row: SheetRatingRow) => void;
 }) {
-  const [row, setRow] = useState(initial);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<SavedRating | null>(null);
   const [write, setWrite] = useState<WriteState>({ status: "idle" });
   const inFlight = useRef(false);
+  const item = useRef<HTMLLIElement>(null);
   const event = row.event;
   const busy = write.status === "saving";
+
+  useEffect(() => {
+    if (focusTarget?.position === line.position) item.current?.focus();
+  }, [focusTarget, line.position]);
 
   async function submit(choice: Choice) {
     if (inFlight.current) return;
@@ -61,8 +70,8 @@ function RatingItem({
         day,
         choice.previous,
       );
-      setRow(result.row);
-      setEditing(false);
+      onConfirmed(result.row);
+      setEditing(null);
       setWrite({ status: result.status === "conflict" ? "conflict" : "idle" });
     } catch (cause) {
       setWrite({
@@ -79,10 +88,13 @@ function RatingItem({
   }
 
   return (
-    <li value={line.position}>
+    <li value={line.position} ref={item} tabIndex={-1}>
       <fieldset aria-label={`序号 ${line.position}`} aria-busy={busy}>
         <p>{line.description}</p>
-        <p className="list-note" role="status">
+        <p className="list-note rating-status" role="status">
+          {event && !busy && write.status !== "error" && (
+            <Check aria-hidden="true" size={16} strokeWidth={3} />
+          )}
           {busy
             ? "正在保存…"
             : write.status === "error"
@@ -137,9 +149,11 @@ function RatingItem({
                   key={grade}
                   type="button"
                   className="list-button"
-                  disabled={busy || event?.rating === grade}
+                  disabled={
+                    busy || write.status === "error" || event?.rating === grade
+                  }
                   onClick={() =>
-                    void submit({ rating: grade, previous: event })
+                    void submit({ rating: grade, previous: editing })
                   }
                 >
                   {grade} {gradeNames[grade]}
@@ -152,7 +166,7 @@ function RatingItem({
                 className="list-button rating-edit"
                 disabled={busy}
                 onClick={() => {
-                  setEditing(false);
+                  setEditing(null);
                   setWrite({ status: "idle" });
                 }}
               >
@@ -165,7 +179,7 @@ function RatingItem({
             type="button"
             className="list-button rating-edit"
             onClick={() => {
-              setEditing(true);
+              setEditing(event);
               setWrite({ status: "idle" });
             }}
           >
@@ -177,23 +191,26 @@ function RatingItem({
   );
 }
 
-function RatingGroup({
+export default function SheetRatingEntry({
   ownerId,
   sheetId,
   day,
   lines,
+  focusTarget,
+  refresh,
 }: {
   ownerId: string;
   sheetId: string;
   day: string;
   lines: readonly ReviewSheetLine[];
+  focusTarget: { position: number } | null;
+  refresh: number;
 }) {
   const [read, setRead] = useState<ReadState>({ status: "loading" });
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let current = true;
-    setRead({ status: "loading" });
     async function load() {
       try {
         const rows = await readSheetRatings(
@@ -214,19 +231,21 @@ function RatingGroup({
         }
         if (current) setRead({ status: "ready", rows });
       } catch (cause) {
+        const message =
+          cause instanceof Error ? cause.message : "读取评分失败，请重试。";
         if (current)
-          setRead({
-            status: "error",
-            message:
-              cause instanceof Error ? cause.message : "读取评分失败，请重试。",
-          });
+          setRead((previous) =>
+            previous.status === "ready"
+              ? { ...previous, warning: message }
+              : { status: "error", message },
+          );
       }
     }
     void load();
     return () => {
       current = false;
     };
-  }, [ownerId, sheetId, day, lines, retry]);
+  }, [ownerId, sheetId, day, lines, retry, refresh]);
 
   if (read.status === "loading")
     return (
@@ -234,76 +253,50 @@ function RatingGroup({
         正在读取评分…
       </p>
     );
-  if (read.status === "error")
-    return (
-      <>
-        <p className="error-message" role="alert">
-          {read.message}
-        </p>
-        <button
-          type="button"
-          className="list-button"
-          onClick={() => setRetry((n) => n + 1)}
-        >
-          重新读取评分
-        </button>
-      </>
-    );
+  const warning = read.status === "error" ? read.message : read.warning;
   return (
-    <ol className="item-list sheet-lines" start={lines[0]?.position}>
-      {lines.map((line, i) => (
-        <RatingItem
-          key={line.position}
-          ownerId={ownerId}
-          sheetId={sheetId}
-          line={line}
-          initial={read.rows[i]}
-          day={day}
-        />
-      ))}
-    </ol>
-  );
-}
-
-export default function SheetRatingEntry({
-  ownerId,
-  sheet,
-  lines,
-}: {
-  ownerId: string;
-  sheet: ReviewSheet;
-  lines: readonly ReviewSheetLine[];
-}) {
-  const [day, setDay] = useState(sheet.targetDate);
-
-  return (
-    <section aria-label="纸单评分">
-      <div className="field sheet-date">
-        <label htmlFor="rating-date">实际复习日期（北京时间）</label>
-        <input
-          id="rating-date"
-          type="date"
-          value={day}
-          required
-          onChange={(e) => setDay(e.target.value)}
-        />
-      </div>
-      <p className="list-note">
-        按纸面日期、序号和描述核对原单。新版纸面省去单号，同日有多份时，可用 PDF
-        文件名末尾的 8 位字符核对网页单号的前 8 位。
-        点选一档即保存，纸上留白的项可以跳过。
-      </p>
-      {day ? (
-        <RatingGroup
-          key={`${day}/${lines[0]?.position}`}
-          ownerId={ownerId}
-          sheetId={sheet.id}
-          day={day}
-          lines={lines}
-        />
-      ) : (
-        <p className="list-note">请选择实际复习日期。</p>
+    <>
+      {warning && (
+        <>
+          <p className="error-message" role="alert">
+            {warning}
+          </p>
+          <button
+            type="button"
+            className="list-button"
+            onClick={() => setRetry((n) => n + 1)}
+          >
+            重新读取评分
+          </button>
+        </>
       )}
-    </section>
+      {read.status === "ready" && (
+        <ol className="item-list sheet-lines" start={lines[0]?.position}>
+          {lines.map((line, i) => (
+            <RatingItem
+              key={line.position}
+              ownerId={ownerId}
+              sheetId={sheetId}
+              line={line}
+              row={read.rows[i]}
+              day={day}
+              focusTarget={focusTarget}
+              onConfirmed={(row) => {
+                setRead((previous) =>
+                  previous.status === "ready"
+                    ? {
+                        status: "ready",
+                        rows: previous.rows.map((old) =>
+                          old.position === row.position ? row : old,
+                        ),
+                      }
+                    : previous,
+                );
+              }}
+            />
+          ))}
+        </ol>
+      )}
+    </>
   );
 }

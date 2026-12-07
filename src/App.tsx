@@ -85,12 +85,14 @@ function App() {
 
   return (
     <div className="app-shell">
-      <header className="brand-bar">
-        <div className="brand">
-          <BookOpen size={27} strokeWidth={1.75} aria-hidden="true" />
-          <span>高考早读复习</span>
-        </div>
-      </header>
+      {!hasProfile && (
+        <header className="brand-bar">
+          <div className="brand">
+            <BookOpen size={27} strokeWidth={1.75} aria-hidden="true" />
+            <span>高考早读复习</span>
+          </div>
+        </header>
+      )}
       <main className={hasProfile ? "page archive-page" : "page"}>
         <section
           className={hasProfile ? "account-card archive-card" : "account-card"}

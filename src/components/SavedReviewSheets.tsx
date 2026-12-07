@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { listReviewSheets, readReviewSheet } from "../services/reviewSheets";
 import type { ReviewSheet, ReviewSheetLine } from "../services/reviewSheets";
 import SheetPdfExport from "./SheetPdfExport";
-import SheetRatingEntry from "./SheetRatingEntry";
+import SheetReceipt from "./SheetReceipt";
+import type { SheetOpenMode } from "./SheetReceipt";
 
 const beijingTime = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
@@ -14,7 +15,6 @@ const beijingTime = new Intl.DateTimeFormat("zh-CN", {
   second: "2-digit",
   hourCycle: "h23",
 });
-const linesPerGroup = 30;
 type ReadState<T> =
   | { status: "loading" }
   | { status: "error"; message: string }
@@ -164,17 +164,21 @@ export function OriginalSheet({
   ownerId,
   summary,
   onBack,
+  backLabel = "返回复习单",
+  initialMode,
+  initialReviewedOn,
 }: {
   ownerId: string;
   summary: ReviewSheet;
   onBack: () => void;
+  backLabel?: string;
+  initialMode?: SheetOpenMode;
+  initialReviewedOn?: string;
 }) {
   const [lines, setLines] = useState<ReadState<ReviewSheetLine[]>>({
     status: "loading",
   });
   const [refresh, setRefresh] = useState(0);
-  const [group, setGroup] = useState(0);
-  const [recording, setRecording] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -203,13 +207,6 @@ export function OriginalSheet({
     };
   }, [ownerId, summary.id, refresh]);
 
-  const start = group * linesPerGroup;
-  const total = lines.status === "ready" ? lines.data.length : 0;
-  const end = Math.min(start + linesPerGroup, total);
-  const groupLines = useMemo(
-    () => (lines.status === "ready" ? lines.data.slice(start, end) : []),
-    [lines, start, end],
-  );
   return (
     <section className="sheet-original" aria-labelledby="original-heading">
       <div className="sheet-history-row">
@@ -222,7 +219,7 @@ export function OriginalSheet({
           复习单原单
         </h2>
         <button type="button" className="list-button" onClick={onBack}>
-          返回复习单
+          {backLabel}
         </button>
       </div>
       <dl className="sheet-summary">
@@ -258,66 +255,24 @@ export function OriginalSheet({
           </button>
         </>
       )}
-      {lines.status === "ready" && (
+      {lines.status === "ready" && lines.data.length > 0 && (
         <>
-          {total > 0 && (
-            <>
-              <SheetPdfExport
-                ownerId={ownerId}
-                sheet={summary}
-                lines={lines.data}
-              />
-              <button
-                type="button"
-                className="list-button rating-toggle"
-                aria-expanded={recording}
-                onClick={() => setRecording(!recording)}
-              >
-                {recording ? "收起评分回录" : "回录纸上评分"}
-              </button>
-            </>
-          )}
-          {total > linesPerGroup ? (
-            <nav className="list-pagination" aria-label="原单序号范围">
-              <button
-                type="button"
-                className="list-button"
-                disabled={group === 0}
-                onClick={() => setGroup(group - 1)}
-              >
-                上一组
-              </button>
-              <span>
-                序号 {start + 1}–{end}，共 {total} 项
-              </span>
-              <button
-                type="button"
-                className="list-button"
-                disabled={end === total}
-                onClick={() => setGroup(group + 1)}
-              >
-                下一组
-              </button>
-            </nav>
-          ) : (
-            <p className="list-note">共 {total} 项</p>
-          )}
-          {recording ? (
-            <SheetRatingEntry
-              ownerId={ownerId}
-              sheet={summary}
-              lines={groupLines}
-            />
-          ) : (
-            <ol className="item-list sheet-lines" start={start + 1}>
-              {groupLines.map((line) => (
-                <li key={line.itemId} value={line.position}>
-                  <p>{line.description}</p>
-                </li>
-              ))}
-            </ol>
-          )}
+          <SheetPdfExport
+            ownerId={ownerId}
+            sheet={summary}
+            lines={lines.data}
+          />
+          <SheetReceipt
+            ownerId={ownerId}
+            sheet={summary}
+            lines={lines.data}
+            initialMode={initialMode}
+            initialReviewedOn={initialReviewedOn}
+          />
         </>
+      )}
+      {lines.status === "ready" && lines.data.length === 0 && (
+        <p className="list-note">共 0 项</p>
       )}
     </section>
   );

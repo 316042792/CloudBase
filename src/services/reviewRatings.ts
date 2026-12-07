@@ -20,6 +20,28 @@ export interface SheetRatingRow {
   dueOn: string;
 }
 
+interface RatingConfirmation {
+  ownerId: string;
+  sheetId: string;
+  reviewedOn: string;
+  created: boolean;
+}
+
+const confirmations = new EventTarget();
+
+// 评分的网络回执可能在用户返回首页或打开另一份原单后才到达。
+export function onRatingConfirmed(
+  ownerId: string,
+  notify: (result: RatingConfirmation) => void,
+) {
+  function receive(event: Event) {
+    const { detail } = event as CustomEvent<RatingConfirmation>;
+    if (detail.ownerId === ownerId) notify(detail);
+  }
+  confirmations.addEventListener("confirmed", receive);
+  return () => confirmations.removeEventListener("confirmed", receive);
+}
+
 const beijingDate = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Shanghai",
 });
@@ -181,7 +203,11 @@ export async function saveSheetRating(
   rating: ReviewGrade,
   reviewedOn: string,
   previous: SavedRating | null,
-): Promise<{ status: "saved" | "conflict"; row: SheetRatingRow }> {
+): Promise<{
+  status: "saved" | "conflict";
+  created: boolean;
+  row: SheetRatingRow;
+}> {
   // 新评分按所选日期的北京时间 07:30 回放，更正保留旧记录的原始时刻。
   const actualDay = previous?.reviewedOn ?? reviewedOn;
   const actual = previous?.reviewedAt ?? `${actualDay}T07:30:00+08:00`;
@@ -253,8 +279,15 @@ export async function saveSheetRating(
     ) {
       throw new Error("本题的保存结果与提交不符，请重新读取。");
     }
+    const created = reply.status === "saved" && previous === null && !existing;
+    confirmations.dispatchEvent(
+      new CustomEvent<RatingConfirmation>("confirmed", {
+        detail: { ownerId, sheetId, reviewedOn: event.reviewedOn, created },
+      }),
+    );
     return {
       status: reply.status === "conflict" ? "conflict" : "saved",
+      created,
       row: { itemId, position, event, dueOn: reply.dueOn },
     };
   }

@@ -3,33 +3,35 @@ import type { FormEvent } from "react";
 import { generateReviewSheet } from "../services/reviewSheets";
 import type { ReviewSheet } from "../services/reviewSheets";
 import { SheetHistory, OriginalSheet } from "./SavedReviewSheets";
+import type { JournalSelection } from "./Journal";
 
-const dayMs = 86400000;
-const beijingDate = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Shanghai",
-});
+import { relativeReviewDate, useReviewDay } from "../utils/reviewDay";
+
 type Choice = "today" | "tomorrow" | "custom";
 type Notice = { date: string; error: boolean; message: string };
-
-function relativeDate(choice: "today" | "tomorrow", now = Date.now()) {
-  return beijingDate.format(now + (choice === "tomorrow" ? dayMs : 0));
-}
 
 export default function ReviewSheets({
   ownerId,
   disabled,
   active,
+  tomorrowRequest = 0,
+  journalOpen,
+  onJournalBack,
 }: {
   ownerId: string;
   disabled: boolean;
   active: boolean;
+  tomorrowRequest?: number;
+  journalOpen: JournalSelection | null;
+  onJournalBack: () => void;
 }) {
   const [choice, setChoice] = useState<Choice>("today");
   const [customDate, setCustomDate] = useState("");
-  const [today, setToday] = useState(() => relativeDate("today"));
+  const today = useReviewDay(active);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const [selection, setSelection] = useState<ReviewSheet | null>(null);
+  const opened = journalOpen?.sheet ?? selection;
   const [version, setVersion] = useState(0);
   const inFlight = useRef(false);
   const pending = useRef(new Map<string, string>());
@@ -37,38 +39,31 @@ export default function ReviewSheets({
   const date =
     choice === "custom"
       ? customDate
-      : relativeDate(choice, Date.parse(today + "T00:00:00+08:00"));
+      : relativeReviewDate(choice, Date.parse(today + "T00:00:00+08:00"));
   const visibleNotice = notice?.date === date ? notice : null;
 
   useEffect(() => {
-    if (!active) return;
-    const updateDay = () => setToday(relativeDate("today"));
-    updateDay();
-    const untilMidnight =
-      Date.parse(today + "T00:00:00+08:00") + dayMs - Date.now();
-    const timer = window.setTimeout(updateDay, Math.max(0, untilMidnight) + 25);
-    document.addEventListener("visibilitychange", updateDay);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", updateDay);
-    };
-  }, [active, today]);
+    if (!tomorrowRequest) return;
+    setSelection(null);
+    setChoice("tomorrow");
+    setNotice(null);
+    heading.current?.focus();
+  }, [tomorrowRequest]);
 
   function choose(next: Choice, value = "") {
     setChoice(next);
     if (next === "custom") setCustomDate(value);
-    setToday(relativeDate("today"));
     setNotice(null);
   }
 
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current || disabled) return;
-    const target = choice === "custom" ? customDate : relativeDate(choice);
+    const target =
+      choice === "custom" ? customDate : relativeReviewDate(choice);
     if (!target) return;
     inFlight.current = true;
     setBusy(true);
-    setToday(relativeDate("today"));
     setNotice(null);
     try {
       const id = pending.current.get(target) ?? crypto.randomUUID();
@@ -103,7 +98,7 @@ export default function ReviewSheets({
 
   return (
     <>
-      <div hidden={Boolean(selection)}>
+      <div hidden={Boolean(opened)}>
         <div className="archive-content">
           <section aria-labelledby="generate-heading">
             <h2
@@ -172,18 +167,29 @@ export default function ReviewSheets({
           <SheetHistory
             key={version}
             ownerId={ownerId}
-            active={active && !selection}
+            active={active && !opened}
             disabled={disabled || busy}
             onOpen={setSelection}
           />
         </div>
       </div>
-      {selection && (
+      {opened && (
         <OriginalSheet
-          key={selection.id}
+          key={
+            journalOpen
+              ? `journal/${opened.id}/${journalOpen.sheet.reviewedOn}/${journalOpen.mode ?? "sheet"}`
+              : opened.id
+          }
           ownerId={ownerId}
-          summary={selection}
+          summary={opened}
+          initialMode={journalOpen?.mode}
+          initialReviewedOn={journalOpen?.sheet.reviewedOn}
+          backLabel={journalOpen ? "返回手记" : undefined}
           onBack={() => {
+            if (journalOpen) {
+              onJournalBack();
+              return;
+            }
             setSelection(null);
             requestAnimationFrame(() => heading.current?.focus());
           }}

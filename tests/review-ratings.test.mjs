@@ -20,7 +20,9 @@ const hook = registerHooks({
   },
 });
 const { useRpc } = await import(endpoint);
-const { readSheetRatings, saveSheetRating } = await import(serviceUrl);
+const { readSheetRatings, saveSheetRating, onRatingConfirmed } = await import(
+  serviceUrl
+);
 hook.deregister();
 
 const owner = "test-owner";
@@ -34,6 +36,30 @@ const tuesday = "2026-12-01T07:20:00+08:00";
 const recordedAt = "2026-12-02T09:00:00Z";
 
 beforeEach((t) => t.mock.method(Date, "now", () => Date.parse(recordedAt)));
+
+test("写入途中返回首页，只有当前账号仍订阅的页面会在真实回执后刷新", async (t) => {
+  const waiting = Promise.withResolvers();
+  const entered = Promise.withResolvers();
+  const confirmed = [];
+  const unsubscribe = onRatingConfirmed(owner, () => confirmed.push("原单"));
+  t.after(onRatingConfirmed("other-owner", () => confirmed.push("其他档案")));
+  useRpc(async (name) => {
+    if (name === "get_rating_context") return context([], 0);
+    entered.resolve();
+    await waiting.promise;
+    return reply("saved", event("monday", monday, 2));
+  });
+  const writing = saveSheetRating(owner, sheet, 1, 2, mondayDate, null);
+  await entered.promise;
+  unsubscribe();
+  t.after(onRatingConfirmed(owner, (result) => confirmed.push(result)));
+  assert.deepEqual(confirmed, []);
+  waiting.resolve();
+  await writing;
+  assert.deepEqual(confirmed, [
+    { ownerId: owner, sheetId: sheet, reviewedOn: mondayDate, created: true },
+  ]);
+});
 
 function event(id, reviewedAt, rating, sheetId = sheet) {
   return {
@@ -111,6 +137,7 @@ test("晚录时遇其他设备录入后续评分，重读完整历史后按实�
   const result = await saveSheetRating(owner, sheet, 31, 1, mondayDate, null);
   assert.equal(writes, 2);
   assert.equal(result.status, "saved");
+  assert.equal(result.created, true);
   assert.deepEqual(result.row.event, earlier);
 });
 
@@ -130,6 +157,7 @@ test("跨日补记的评分更正保留原时刻精度和后续记录，只替�
     return reply("saved", corrected, args.p_schedule.dueOn);
   });
   const saved = await saveSheetRating(owner, sheet, 31, 2, "2026-12-01", old);
+  assert.equal(saved.created, false);
   assert.deepEqual(saved.row.event, corrected);
 });
 
@@ -158,6 +186,7 @@ test("回执丢失后重试同一次勾选，已保存的同分结果直接复�
   );
   const retry = await saveSheetRating(owner, sheet, 31, 2, mondayDate, null);
   assert.equal(retry.status, "saved");
+  assert.equal(retry.created, false);
   assert.deepEqual(retry.row.event, saved);
 });
 
@@ -186,6 +215,7 @@ test("同日重单与过期的更正均回显当前评分，只有显式更正�
       previous,
     );
     assert.equal(conflict.status, "conflict");
+    assert.equal(conflict.created, false);
     assert.deepEqual(conflict.row.event, other);
   }
   const saved = await saveSheetRating(owner, sheet, 31, 4, mondayDate, other);
